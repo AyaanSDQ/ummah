@@ -21,7 +21,7 @@ The OneSignal app was recreated from scratch (Custom Code web setup, Site URL `h
 Push now works end to end (banner, subscribe, post, delivery). Remaining, in order:
 
 1. **Notification wording for posts.** Title = the post's own title (for a prayer, the prayer name). Message = location and/or time, three cases: `Room 2105 at 1:10 PM`, `Room 2105`, `at 1:10 PM`. Nothing but a title is not allowed by OneSignal, so a post with neither gets a short fallback line.
-2. **Unsubscribe.** Built on 2026-11-15 as a footer link, then **removed on 2026-11-17**: the app no longer has a turn-off control, and the Enable notifications prompt has no dismiss button (it shows whenever the device is not subscribed). People turn notifications off in their device or browser settings. A teammate is going to design a better turn-off control; see the open action items in `msa-app-spec.md`.
+2. **Unsubscribe.** Built on 2026-11-15 as a footer link, then removed on 2026-11-17. On 2026-11-18 the always-on banner was replaced (Adam's Settings tab) by a notifications switch in Settings, and on 2026-11-18 a one-time first-launch sheet was added (see the `notify.js` row below). A teammate is going to design a better turn-off control; see the open action items in `msa-app-spec.md`.
 3. Commit, push, and explain how to reload the installed app to pick it up.
 
 **Done 2026-11-15:** 1 and 2 are built and live. Wording lives in `supabase/functions/notify-post/message.ts` (tests: `node supabase/functions/notify-post/message.test.mjs`); times use the `SITE_TIMEZONE` secret, default `America/Los_Angeles`; the trigger (migration `20261115000000_notify_payload_details.sql`) now sends the time, repeat rule and cancel reason because the function's database role cannot read `public.updates`. Subscribers get a "Turn off / Turn on notifications" link in the Updates footer (installed app only); turning off brings the Enable prompt back. Announcements lead with their text; cancellations read `Cancelled: <title>` with the place, time and reason.
@@ -51,7 +51,7 @@ exec posts an update
 | Edge Function `notify-post` | Builds the heading and message, calls OneSignal, sets the tap link. Deployed, ACTIVE, `verify_jwt: true`. | `supabase/functions/notify-post/index.ts` |
 | Function secrets | `ONESIGNAL_APP_ID`, `ONESIGNAL_REST_API_KEY`, `SITE_URL`. | Supabase, Edge Functions, Secrets |
 | OneSignal app | Push provider, Web Push, custom-code integration, SDK v16. App ID `73a18eab-2f8d-4909-8005-72bb95c080e5` (public, safe in client code). | OneSignal dashboard |
-| `notify.js` | The "Enable notifications" banner. Initialises OneSignal and subscribes the device. **Runs only in an installed PWA (standalone display mode) on a push-capable browser.** The banner has no dismiss button: it shows whenever the device is not subscribed. | `assets/js/notify.js`, loaded by `index.html` only |
+| `notify.js` | The Settings notifications switch, plus a one-time "Turn on notifications?" sheet shown the first time the app is opened as an installed app (any display mode: standalone, fullscreen, minimal-ui, window-controls-overlay, iOS `navigator.standalone`). The sheet does not wait for OneSignal to load; it is remembered in `localStorage` key `ummah-notify-asked` once answered. | `assets/js/notify.js`, loaded by `index.html` and `exec.html` |
 | `sw.js` | App-shell worker. Also pulls in OneSignal's worker with `importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js")`, so one worker does caching and push. | `sw.js` |
 | `sw-register.js` | Registers `sw.js` on every page. Its default scope is the folder the worker sits in, so `/ummah/`. | `assets/js/sw-register.js` |
 | PWA install | Needed for iOS push, and it gates the prompt. | `manifest.json`, `install.js` |
@@ -89,7 +89,7 @@ All unverified. They are hypotheses to test, not findings.
    - The same problem existed under the old `/msa-app/` address, which fits there never having been a subscriber.
 2. **OneSignal dashboard Site URL** was set to the old address when last noted and has not been rechecked. It must be `https://ayaansdq.github.io/ummah/`. OneSignal may refuse to initialise on a mismatched origin or path.
 3. **`SITE_URL` secret** still holds `https://ayaansdq.github.io/msa-app/` (checked by comparing hashes). The same old address is the fallback in `index.ts` line 12. This breaks the tap-through link, not delivery.
-4. **Prompt gating.** The banner shows only in an installed PWA on a push-capable browser, and never again after dismissal. A normal browser tab will never show it, which can look like a bug during testing.
+4. **Prompt gating.** The first-launch sheet shows only in an installed app on a push-capable browser while permission is still undecided, and not again once answered. A normal browser tab never shows it, which can look like a bug during testing. OneSignal accepts only the Site URL set in its dashboard (`https://ummahnchs.web.app`): an app installed from any other address (the old github.io page, or `ummahnchs.firebaseapp.com`) cannot subscribe.
 5. **Old installs.** Anything installed from `/msa-app/` points at a dead URL and must be reinstalled from `/ummah/`.
 
 ---

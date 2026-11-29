@@ -148,7 +148,7 @@ Service worker must call `skipWaiting()`/`clients.claim()` so installed clients 
 
 - **Android/Chrome:** works in a normal tab; install not required.
 - **iOS/Safari:** requires iOS 16.4+, the site installed to the home screen, **and** launched via that home screen icon specifically (a regular Safari tab has no push access even post-install).
-- Permission flow: one-time — user opens the installed app, taps an in-app "Enable Notifications" action (real user gesture required), grants permission. No need to keep the app open afterward; delivery happens in the background.
+- Permission flow: one-time — the first time the installed app is opened (Home Screen on iPhone; the installed app on Android, Samsung and Windows) a sheet asks "Turn on notifications?" once; the person taps Turn on (real user gesture required) and grants permission. After that the Settings switch controls it. No need to keep the app open afterward; delivery happens in the background.
 - Delivery mechanism: Supabase database webhook (on `INSERT`/relevant `UPDATE` to `updates`) → Supabase Edge Function → FCM/OneSignal API → delivered to subscribed devices.
 - Notifications deep-link to the specific post via a URL anchor (`#post-<id>`), auto-scrolling the reader page to it on open.
 - Known limitation: iOS web push has documented reliability inconsistencies (notifications occasionally stop, requiring the app to be reopened to "re-wake" the subscription) — accepted platform limitation, not fixable client-side.

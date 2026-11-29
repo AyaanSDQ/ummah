@@ -5,9 +5,9 @@ import {
   isFirstOccurrence, overrideCount, parseKey, addDays, startOfDay,
 } from "./recurrence.js?v=3";
 import { setupRepeat } from "./exec-repeat.js?v=3";
-import { enhancePickers } from "./datetime-picker.js?v=7";
+import { enhancePickers } from "./datetime-picker.js?v=8";
 import { setupRooms, setRoom } from "./exec-room.js?v=2";
-import { TYPE_META, escapeHtml, formatTime, formatDateHeading, formatEventDate, localDateKey, roomLabel, cancelledBanner, animateRemove, keepPlace } from "./shared.js?v=35";
+import { TYPE_META, escapeHtml, formatTime, formatDateHeading, formatEventDate, localDateKey, roomLabel, cancelledBanner, animateRemove, keepPlace, playEnter, revealNew, swapCard } from "./shared.js?v=36";
 
 const loginView = document.getElementById("login-view");
 const appView = document.getElementById("app-view");
@@ -127,7 +127,7 @@ async function renderForSession(session) {
   // The View section is the public Updates page; it starts loading now so it is ready when opened.
   if (!readerLoaded) {
     readerLoaded = true;
-    import("./reader.js?v=52").catch((err) => console.error("Failed to load the preview", err));
+    import("./reader.js?v=53").catch((err) => console.error("Failed to load the preview", err));
   }
 }
 
@@ -210,14 +210,14 @@ function applyExecRealtimeRow(row) {
   const existingEl = listEl.querySelector(`[data-update-id="${row.id}"]`);
 
   if (existingEl) {
-    existingEl.outerHTML = html;
+    swapCard(existingEl, html); // patched where it sits, with a quick fade so the change is noticed
     syncEventsCount();
     return;
   }
 
   const emptyState = listEl.querySelector(".empty-state");
   if (emptyState) listEl.innerHTML = "";
-  const add = () => listEl.insertAdjacentHTML("afterbegin", html);
+  const add = () => revealNew(() => listEl.insertAdjacentHTML("afterbegin", html)); // the new post fades in at the top
   if (listView.hidden || document.body.dataset.panel !== "admin") add();
   else keepPlace(add); // a new post appears at the top without moving what the admin is looking at
   syncEventsCount();
@@ -244,15 +244,19 @@ function syncEventsCount() {
 // ── View toggle (list ↔ detail) ─────────────────────────────────────────
 
 function showListView() {
+  const was = listView.hidden;
   listView.hidden = false;
   detailView.hidden = true;
   execNav.hidden = false;
+  if (was) playEnter(listView); // coming back from a post: the list fades up
 }
 
 function showDetailView() {
+  const was = detailView.hidden;
   listView.hidden = true;
   detailView.hidden = false;
   execNav.hidden = true;
+  if (was) playEnter(detailView); // opening a post: it fades up
 }
 
 // ── Login ────────────────────────────────────────────────────────────────
@@ -331,6 +335,7 @@ async function loadEventsAndHeader({ quiet = false } = {}) {
   listEl.innerHTML = (updates || []).length
     ? (updates || []).map((u) => execCardHtml(u)).join("")
     : `<div class="empty-state">${icon("i-inbox", { size: 22 })}<div class="title">No events posted yet.</div></div>`;
+  if (!quiet) playEnter(listEl); // the list replaces the loading placeholder
   syncEventsCount();
 }
 

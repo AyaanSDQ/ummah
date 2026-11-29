@@ -32,6 +32,41 @@ export function animateRemove(el, onDone) {
   setTimeout(finish, 650); // fallback if transitionend never fires
 }
 
+// ── Motion helpers ───────────────────────────────────────────────────────
+// The app's one entrance is a short fade-up (the "enter" animation in app.css). These replay it on
+// something that was just added or changed. "Reduce motion" is handled in the CSS.
+
+// Replays an entrance on one element ("anim-in": fade up; "anim-refresh": a quick fade for a card
+// that was updated where it sits).
+export function playEnter(el, cls = "anim-in") {
+  if (!el) return;
+  el.classList.remove("anim-in", "anim-refresh");
+  void el.offsetWidth; // restart the animation if it is already running
+  el.classList.add(cls);
+  el.addEventListener("animationend", () => { el.classList.remove(cls); el.style.removeProperty("--d"); }, { once: true });
+}
+
+// Runs a change to the page, then fades in every post card that was not there before it (a new post,
+// or the next page of "Earlier"), a little apart so a batch ripples in instead of popping.
+export function revealNew(change) {
+  const before = new Set([...document.querySelectorAll("[data-update-id]")].map((n) => n.dataset.updateId));
+  change();
+  let i = 0;
+  for (const n of document.querySelectorAll("[data-update-id]")) {
+    if (before.has(n.dataset.updateId)) continue;
+    n.style.setProperty("--d", `${Math.min(i++, 6) * 45}ms`);
+    playEnter(n);
+  }
+}
+
+// Replaces a card with fresh markup (a post edited, pinned or cancelled) and fades the new card in.
+export function swapCard(el, html) {
+  const prev = el.previousElementSibling;
+  const parent = el.parentElement;
+  el.outerHTML = html;
+  playEnter(prev ? prev.nextElementSibling : parent.firstElementChild, "anim-refresh");
+}
+
 export function escapeHtml(str) {
   if (str == null) return "";
   return String(str)

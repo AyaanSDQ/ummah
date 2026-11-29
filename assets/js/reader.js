@@ -18,7 +18,9 @@ import {
   emptyCardHtml,
   animateRemove,
   keepPlace,
-} from "./shared.js?v=35";
+  revealNew,
+  swapCard,
+} from "./shared.js?v=36";
 import { expandSeries, nextActive, describeRule, parseKey, addDays, startOfDay } from "./recurrence.js?v=3";
 
 const PAGE_SIZE = 20;
@@ -278,7 +280,7 @@ async function handleLoadMore() {
   loadMoreBtn.disabled = true;
   loadMoreBtn.textContent = "Loading…";
   const rows = await fetchHistoryPage(new Date());
-  renderHistoryBatch(rows, { append: true });
+  revealNew(() => renderHistoryBatch(rows, { append: true })); // the new page of cards fades in
   updateLoadMoreVisibility();
   loadMoreBtn.disabled = false;
   loadMoreBtn.textContent = "Load more";
@@ -631,7 +633,8 @@ async function reloadHistory() {
   untimedOffset = 0;
   historyUpper = null;
   historyDone = false;
-  renderHistoryBatch(await fetchHistoryPage(new Date()));
+  const rows = await fetchHistoryPage(new Date());
+  revealNew(() => renderHistoryBatch(rows));
   updateLoadMoreVisibility();
   syncEmptyState();
 }
@@ -644,7 +647,7 @@ function handlePinned(row) {
   const el = heroEl.querySelector(`[data-update-id="${row.id}"]`);
   if (el && pinnedRows.some((r) => r.id === row.id)) {
     pinnedRows = pinnedRows.map((r) => (r.id === row.id ? row : r));
-    el.outerHTML = heroCardHtml(row);
+    swapCard(el, heroCardHtml(row));
     return;
   }
 
@@ -661,7 +664,7 @@ function handleCancelled(row) {
   const el = heroEl.querySelector(`[data-update-id="${row.id}"]`);
   if (el && cancelledRows.some((r) => r.id === row.id)) {
     cancelledRows = cancelledRows.map((r) => (r.id === row.id ? row : r));
-    el.outerHTML = cancelHeroHtml(row);
+    swapCard(el, cancelHeroHtml(row));
     return;
   }
 
@@ -680,7 +683,7 @@ function applyTop(change) {
 }
 
 function showTopChange(now) {
-  applyTop(() => renderToday(now));
+  applyTop(() => revealNew(() => renderToday(now))); // a card that just arrived fades in; the rest stay put
 }
 
 function handleActiveArrival(row) {
@@ -697,7 +700,7 @@ function handleActiveArrival(row) {
       return;
     }
     const el = document.querySelector(`[data-update-id="${row.id}"]`);
-    if (el && historyEl.contains(el)) el.outerHTML = histCardHtml(row);
+    if (el && historyEl.contains(el)) swapCard(el, histCardHtml(row));
     return;
   }
 

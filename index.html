@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ummah</title>
 <meta name="description" content="Updates, room numbers and events.">
-<link rel="stylesheet" href="assets/css/app.css?v=207">
+<link rel="stylesheet" href="assets/css/app.css?v=208">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="assets/icons/logo.svg">
 <link rel="icon" href="assets/icons/icon-192.png">
@@ -20,7 +20,7 @@
   try { if (localStorage.getItem("sb-pympzzwlaveyhnzwfomb-auth-token")) location.replace("exec.html" + location.hash); } catch (e) {}
 </script>
 <script>
-  try { var bg = localStorage.getItem("ummah-bg"); if (bg) document.documentElement.dataset.bg = bg; } catch (e) {}
+  try { var bg = localStorage.getItem("ummah-bg"); if (bg) { document.documentElement.dataset.bg = bg; var tc = { sky: "#2f6fa8", mint: "#2f8a64", rose: "#b03a6b", sand: "#9a7a3a", white: "#4a4a58" }[bg]; if (tc) document.querySelector('meta[name="theme-color"]').setAttribute("content", tc); } } catch (e) {}
 </script>
 </head>
 <body>
@@ -121,13 +121,13 @@
   import { initPanels } from "./assets/js/nav.js?v=1";
   initPanels({ home: "updates", titles: { updates: "Ummah", calendar: "Calendar - Ummah", settings: "Settings - Ummah" } });
 </script>
-<script type="module" src="assets/js/reader.js?v=52"></script>
-<script type="module" src="assets/js/calendar.js?v=45"></script>
+<script type="module" src="assets/js/reader.js?v=53"></script>
+<script type="module" src="assets/js/calendar.js?v=46"></script>
 <script type="module" src="assets/js/install.js?v=12"></script>
 <script src="assets/js/fx.js?v=4" defer></script>
 <script src="assets/js/sw-register.js?v=3"></script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-<script type="module" src="assets/js/notify.js?v=14"></script>
-<script type="module" src="assets/js/settings.js?v=2"></script>
+<script type="module" src="assets/js/notify.js?v=16"></script>
+<script type="module" src="assets/js/settings.js?v=3"></script>
 </body>
 </html>

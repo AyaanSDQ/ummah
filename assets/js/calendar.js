@@ -1,6 +1,6 @@
 import { supabase } from "./supabase-client.js";
 import { icon } from "./icons.js?v=16";
-import { TYPE_META, escapeHtml, formatTime, roomLabel, buildingFor, emptyCardHtml, animateRemove } from "./shared.js?v=35";
+import { TYPE_META, escapeHtml, formatTime, roomLabel, buildingFor, emptyCardHtml, animateRemove } from "./shared.js?v=36";
 import { expandSeries, describeRule } from "./recurrence.js?v=3";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -15,6 +15,7 @@ let viewMonth = today.getMonth();
 let selected = new Date(today.getFullYear(), today.getMonth(), today.getDate());
 let view = "month"; // "month" | "agenda"
 let slide = ""; // "next" | "prev": direction of the month change animation
+let fx = ""; // what the person just did, for the next draw only: "day" (tapped a day), "view" (month/agenda), "month" (changed month)
 let loading = true;
 const cache = new Map(); // "YYYY-M" -> updates[]
 let seriesRows = null; // repeating posts (one row each); their occurrences are worked out per month
@@ -97,6 +98,7 @@ async function loadMonth(silent = false) {
       .order("event_time", { ascending: true });
     if (error) console.error("Failed to load calendar", error);
     cache.set(key, (data || []).filter((r) => !r.recurrence));
+    if (!silent) fx = "month"; // the loading placeholder gives way to the real month
   }
   loading = false;
   render();
@@ -152,6 +154,8 @@ function render() {
     ${headHtml()}
     ${view === "month" ? monthHtml(byDay) : agendaHtml(byDay)}
   `;
+  root.dataset.fx = fx; // CSS animates only what the person just changed, not a background refresh
+  fx = "";
   if (slide) {
     root.querySelector(".cal-card")?.classList.add(`slide-${slide}`);
     slide = "";
@@ -305,6 +309,7 @@ function eventCard(u) {
 
 function shiftMonth(delta) {
   slide = delta > 0 ? "next" : "prev";
+  fx = "month";
   const d = new Date(viewYear, viewMonth + delta, 1);
   viewYear = d.getFullYear();
   viewMonth = d.getMonth();
@@ -321,6 +326,7 @@ root.addEventListener("click", (e) => {
   const seg = e.target.closest("[data-view]");
   if (seg) {
     view = seg.dataset.view;
+    fx = "view";
     return render();
   }
   if (e.target.closest("[data-cal-prev]")) return shiftMonth(-1);
@@ -328,11 +334,13 @@ root.addEventListener("click", (e) => {
   const goto = e.target.closest("[data-goto-day]");
   if (goto) {
     selected = new Date(viewYear, viewMonth, Number(goto.dataset.gotoDay));
+    fx = "day";
     return render();
   }
   const day = e.target.closest("[data-day]");
   if (day) {
     selected = new Date(viewYear, viewMonth, Number(day.dataset.day));
+    fx = "day";
     render();
   }
 });

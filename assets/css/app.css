@@ -2079,7 +2079,6 @@ html[data-bg="sand"] .swatch i { filter: saturate(1.18) hue-rotate(-127deg); }
 .hero-card .hero-notes { margin-top: 12px; font-size: 14.5px; line-height: 1.5; }
 .hero-card .hero-footer { margin-top: 12px; padding-top: 0; border: 0; }
 .hero-card .hero-footer .updated-text { font-size: 12px; color: var(--ink-3); }
-.hero-card { box-shadow: var(--g-shadow), 0 0 0 1px color-mix(in srgb, var(--c) 18%, transparent) !important; }
 .hero-badges { left: auto; right: 12px; top: 12px; justify-content: flex-end; }
 .hero-media-icon { top: 50%; bottom: auto; transform: translateY(-50%); }
 
@@ -2609,8 +2608,8 @@ main.legal > * { position: relative; z-index: 1; }
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 #panel-updates .badge.badge-pin svg, #panel-view .badge.badge-pin svg, .list-card .kicker-badges .badge.badge-pin svg { width: 14px; height: 14px; color: #fff; stroke-width: 2.8; }
-/* a pinned card also gets a faint colour rim, so it reads as pinned even before you see the pill */
-#panel-updates .hero-card:has(.badge-pin), #panel-updates .list-card:has(.badge-pin) { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 45%, transparent), inset 1.5px 1.5px 1px rgba(255, 255, 255, .95), 0 22px 44px -24px color-mix(in srgb, var(--c) 55%, rgba(45, 20, 90, .5)), 0 3px 8px rgba(45, 20, 90, .06) !important; }
+/* a pinned list card also gets a faint colour rim, so it reads as pinned even before you see the pill (hero cards have no coloured outline; they show only the pill) */
+#panel-updates .list-card:has(.badge-pin) { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 45%, transparent), inset 1.5px 1.5px 1px rgba(255, 255, 255, .95), 0 22px 44px -24px color-mix(in srgb, var(--c) 55%, rgba(45, 20, 90, .5)), 0 3px 8px rgba(45, 20, 90, .06) !important; }
 
 /* Calendar days stay rounded in every state (hover, press, selected), so a tap never flashes a square */
 #calendar .cal-day, #calendar .cal-day:hover, #calendar .cal-day:active, #calendar .cal-day:focus, #calendar .cal-day:focus-visible,
@@ -2620,3 +2619,58 @@ main.legal > * { position: relative; z-index: 1; }
 #calendar .cal-day:focus-visible { outline: 0; box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 45%, transparent); }
 #calendar .cal-day { -webkit-tap-highlight-color: transparent; }
 #calendar .cal-day:active:not(.selected) { background: color-mix(in srgb, var(--brand) 10%, rgba(255, 255, 255, .55)); }
+
+/* ═══════════ Motion pass: every change of screen has an animation ═══════════
+   The same few moves everywhere: a short fade-up (enter) for anything that appears, a plain fade
+   for a card that was changed where it sits, a tiny pop for a chosen day, and the existing
+   crossfade between pages. Reduce motion switches all of it off (see the rule near the top of the motion section). */
+@keyframes refresh { from { opacity: .45; } }
+@keyframes pop { from { opacity: .5; transform: scale(.88); } }
+@keyframes dtp-out { to { opacity: 0; transform: translateY(-4px) scale(.98); } }
+
+/* a card that was just added (new post, next page of Earlier) or changed in place */
+.anim-in { animation: enter .28s var(--ease) both; animation-delay: var(--d, 0s); }
+.anim-refresh { animation: refresh .26s var(--ease) both; }
+
+/* things that appear when their hidden flag is removed: a section of the feed, "Load more", the install and
+   notification prompts, a post's own screen and its Edit / Cancel / Delete panels, the repeat options, the date picker */
+.feed-section:not([hidden]), #load-more-wrap:not([hidden]), .install-banner:not([hidden]), #occ-strip:not([hidden]),
+#detail-content:not([hidden]), .detail-actionbar:not([hidden]), .notes-form:not([hidden]), .cancel-form:not([hidden]),
+.repeat-panel:not([hidden]), .repeat-days:not([hidden]), .repeat-row:not([hidden]), .dtp:not([hidden]) {
+  animation: enter .26s var(--ease) both;
+}
+/* error messages drop in from just above */
+.error-banner:not([hidden]), .cancel-error:not([hidden]) { animation: pill-in .22s var(--ease) both; }
+/* the admin's bottom bar is centred with a transform, so it only fades */
+#exec-nav:not([hidden]) { animation: panel-in .2s var(--ease); }
+/* the date picker fades out as quickly as it fades in */
+.dtp-pop.is-closing { animation: dtp-out .12s var(--ease) both; pointer-events: none; }
+
+/* calendar: only what the person just did is animated, never a background refresh */
+#calendar[data-fx="day"] .cal-day.selected { animation: pop .26s var(--ease) both; }
+#calendar[data-fx="day"] .cal-panel, #calendar[data-fx="month"] .cal-panel { animation: enter .26s var(--ease) both; }
+#calendar[data-fx="view"] > :not(.cal-head) { animation: enter .26s var(--ease) both; }
+
+/* ═══════════ First-launch notifications question (a glass sheet over a dimmed page) ═══════════ */
+@keyframes sheet-up { from { opacity: 0; transform: translateY(28px) scale(.98); } }
+@keyframes sheet-out { to { opacity: 0; } }
+.sheet-backdrop {
+  position: fixed; inset: 0; z-index: 400; display: flex; align-items: flex-end; justify-content: center;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+  background: rgba(30, 15, 60, .34); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  animation: panel-in .22s var(--ease) both;
+}
+.sheet {
+  width: 100%; max-width: 420px; padding: 24px 22px 20px; text-align: center; border-radius: 28px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .78));
+  border: 1px solid rgba(255, 255, 255, .9); box-shadow: var(--g-shadow);
+  -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
+  animation: sheet-up .34s var(--ease) both;
+}
+.sheet-icon { display: grid; place-items: center; width: 52px; height: 52px; margin: 0 auto 14px; border-radius: 18px; color: #fff; background: linear-gradient(150deg, var(--accent-2), var(--brand)); box-shadow: 0 12px 22px -12px color-mix(in srgb, var(--brand) 85%, transparent); }
+.sheet-title { margin: 0 0 6px; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+.sheet-copy { margin: 0 0 18px; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+.sheet-note { margin: -6px 0 16px; font-size: 14px; line-height: 1.4; color: var(--danger); animation: pill-in .22s var(--ease) both; }
+.sheet-actions { display: flex; flex-direction: column; gap: 10px; }
+.sheet-actions .btn { width: 100%; }
+.sheet-backdrop.is-leaving { animation: sheet-out .2s var(--ease) both; pointer-events: none; }

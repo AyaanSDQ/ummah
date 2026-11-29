@@ -198,12 +198,15 @@ function enhance(input) {
   }
   const reposition = () => { if (open) place(); };
 
+  let closeTimer = 0;
   function openPicker() {
     if (open) return;
     const { date } = read();
     view = date ? fromKey(date) : new Date();
     focusKey = date || keyOf(new Date());
     render();
+    clearTimeout(closeTimer);
+    pop.classList.remove("is-closing");
     pop.hidden = false;
     open = true;
     trigger.setAttribute("aria-expanded", "true");
@@ -217,7 +220,8 @@ function enhance(input) {
 
   function close(returnFocus = false) {
     if (!open) return;
-    pop.hidden = true;
+    pop.classList.add("is-closing"); // fades out quickly (see app.css), then goes away
+    closeTimer = setTimeout(() => { pop.hidden = true; pop.classList.remove("is-closing"); }, 120);
     open = false;
     trigger.setAttribute("aria-expanded", "false");
     document.removeEventListener("pointerdown", outside, true);

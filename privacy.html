@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Privacy Policy - Ummah</title>
 <meta name="description" content="How Ummah handles your data: what we collect, why, and the choices you have.">
-<link rel="stylesheet" href="assets/css/app.css?v=207">
+<link rel="stylesheet" href="assets/css/app.css?v=208">
 <link rel="icon" type="image/svg+xml" href="assets/icons/logo.svg">
 <link rel="icon" href="assets/icons/icon-192.png">
 <meta name="theme-color" content="#5b2e91">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>
-  try { var bg = localStorage.getItem("ummah-bg"); if (bg) document.documentElement.dataset.bg = bg; } catch (e) {}
+  try { var bg = localStorage.getItem("ummah-bg"); if (bg) { document.documentElement.dataset.bg = bg; var tc = { sky: "#2f6fa8", mint: "#2f8a64", rose: "#b03a6b", sand: "#9a7a3a", white: "#4a4a58" }[bg]; if (tc) document.querySelector('meta[name="theme-color"]').setAttribute("content", tc); } } catch (e) {}
 </script>
 </head>
 <body>
