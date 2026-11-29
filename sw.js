@@ -9,7 +9,7 @@ importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
 // Bump CACHE_NAME whenever the precache list below changes, so the old
 // cache gets cleaned up on activate instead of accumulating stale entries.
-const CACHE_NAME = "msa-shell-v243";
+const CACHE_NAME = "msa-shell-v244";
 
 const PRECACHE_URLS = [
   "index.html",
@@ -19,17 +19,12 @@ const PRECACHE_URLS = [
   "calendar.html",
   "terms.html",
   "manifest.json",
-  "manifest-sky.json",
-  "manifest-mint.json",
-  "manifest-rose.json",
-  "manifest-sand.json",
-  "manifest-white.json",
   "assets/css/app.css?v=209",
   "assets/js/reader.js?v=53",
   "assets/js/exec.js?v=59",
   "assets/js/install.js?v=12",
   "assets/js/notify.js?v=16",
-  "assets/js/settings.js?v=4",
+  "assets/js/settings.js?v=5",
   "assets/js/sw-register.js?v=3",
   "assets/js/icons.js?v=16",
   "assets/js/recurrence.js?v=3",

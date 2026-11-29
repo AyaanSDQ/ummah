@@ -11,7 +11,7 @@ const out = join(root, "dist");
 // The only things that go on the website.
 const SITE = [
   "index.html", "exec.html", "calendar.html", "view.html", "privacy.html", "terms.html",
-  "manifest.json", "manifest-sky.json", "manifest-mint.json", "manifest-rose.json", "manifest-sand.json", "manifest-white.json",
+  "manifest.json",
   "sw.js", "assets",
 ];
 

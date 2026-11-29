@@ -7,7 +7,7 @@
   "id": "/index.html",
   "display": "standalone",
   "background_color": "#f4eefb",
-  "theme_color": "#5b2e91",
+  "theme_color": "#e9e4f0",
   "icons": [
     {
       "src": "assets/icons/icon-192.png",

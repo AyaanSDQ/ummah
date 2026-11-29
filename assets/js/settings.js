@@ -7,9 +7,6 @@ const BACKGROUNDS = [
   { id: "sand", label: "Sand", color: "#c79a3b" },
   { id: "white", label: "Clean", color: "#4a4a58" },
 ];
-// The colour of the phone's status bar for each background (the Clean one is a neutral slate, not purple).
-const THEME_META = { lavender: "#5b2e91", sky: "#2f6fa8", mint: "#2f8a64", rose: "#b03a6b", sand: "#9a7a3a", white: "#4a4a58" };
-
 const box = document.getElementById("bg-swatches");
 const get = () => { try { return localStorage.getItem("ummah-bg") || "lavender"; } catch { return "lavender"; } };
 
@@ -17,10 +14,6 @@ function apply(id) {
   if (id === "lavender") delete document.documentElement.dataset.bg;
   else document.documentElement.dataset.bg = id;
   try { localStorage.setItem("ummah-bg", id); } catch {}
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_META[id] || "#5b2e91");
-  // The installed Android app takes its bottom-bar colour from the manifest, so each background has its own manifest
-  // (same app, different colour); the phone picks it up the next time it refreshes the installed app.
-  document.querySelector('link[rel="manifest"]')?.setAttribute("href", id === "lavender" ? "manifest.json" : `manifest-${id}.json`);
   box?.querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.id === id)));
 }
 

@@ -10,12 +10,12 @@
 <link rel="icon" type="image/svg+xml" href="assets/icons/logo.svg">
 <link rel="icon" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-<meta name="theme-color" content="#5b2e91">
+<meta name="theme-color" content="#e9e4f0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Ummah">
 <script>
-  try { var bg = localStorage.getItem("ummah-bg"); if (bg) { document.documentElement.dataset.bg = bg; var tc = { sky: "#2f6fa8", mint: "#2f8a64", rose: "#b03a6b", sand: "#9a7a3a", white: "#4a4a58" }[bg]; if (tc) { document.querySelector('meta[name="theme-color"]').setAttribute("content", tc); var mf = document.querySelector('link[rel="manifest"]'); if (mf) mf.setAttribute("href", "manifest-" + bg + ".json"); } } } catch (e) {}
+  try { var bg = localStorage.getItem("ummah-bg"); if (bg) document.documentElement.dataset.bg = bg; } catch (e) {}
 </script>
 </head>
 <body>
@@ -325,7 +325,7 @@
 <script src="assets/js/sw-register.js?v=3"></script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script type="module" src="assets/js/notify.js?v=16"></script>
-<script type="module" src="assets/js/settings.js?v=4"></script>
+<script type="module" src="assets/js/settings.js?v=5"></script>
 <script>document.getElementById("settings-logout")?.addEventListener("click",function(){document.getElementById("header-logout").click();});</script>
 </body>
 </html>
