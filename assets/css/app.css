@@ -2704,3 +2704,28 @@ html[data-bg="white"] { background-color: #dfdde0; }
 .legal li::marker { color: var(--brand); }
 .legal h2 + p + ul { margin-top: 2px; }
 .legal main > :last-child, main.legal > :last-child { margin-bottom: 0; }
+
+/* ═══════════ Privacy table: the same tinted panel as the intro box ═══════════ */
+.legal table, .legal tr {
+  background: color-mix(in srgb, var(--brand) 8%, rgba(255, 255, 255, .55));
+  border: 1px solid rgba(255, 255, 255, .85);
+  border-radius: 20px;
+  box-shadow: inset 1px 1px 1px rgba(255, 255, 255, .9);
+}
+.legal th { background: color-mix(in srgb, var(--brand) 6%, transparent); }
+@media (max-width: 600px) {
+  .legal table { background: none; border: 0; box-shadow: none; border-radius: 0; }
+  .legal tr { margin: 0 0 12px; overflow: hidden; }
+  .legal td { border-bottom-color: rgba(91, 46, 145, .1); }
+}
+@media (min-width: 601px) {
+  .legal tr { background: none; border: 0; box-shadow: none; border-radius: 0; } /* the table is the panel on wide screens */
+}
+
+/* ═══════════ Admin events: the New post button and the post cards share one grid ═══════════
+   Same icon size, same icon-to-text gap and the same distance from the right edge, so the icons, the text
+   and the arrows sit in the same three columns. */
+.new-post-toggle { gap: 16px; padding-right: 8px; }
+.new-post-toggle .plus-icon { width: 56px; height: 56px; border-radius: 18px; }
+.new-post-toggle .plus-icon svg { width: 25px; height: 25px; }
+.new-post-toggle .chev { width: 30px; height: 30px; }
