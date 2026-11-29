@@ -18,6 +18,9 @@ function apply(id) {
   else document.documentElement.dataset.bg = id;
   try { localStorage.setItem("ummah-bg", id); } catch {}
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_META[id] || "#5b2e91");
+  // The installed Android app takes its bottom-bar colour from the manifest, so each background has its own manifest
+  // (same app, different colour); the phone picks it up the next time it refreshes the installed app.
+  document.querySelector('link[rel="manifest"]')?.setAttribute("href", id === "lavender" ? "manifest.json" : `manifest-${id}.json`);
   box?.querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.id === id)));
 }
 

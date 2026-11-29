@@ -2674,3 +2674,15 @@ main.legal > * { position: relative; z-index: 1; }
 .sheet-actions { display: flex; flex-direction: column; gap: 10px; }
 .sheet-actions .btn { width: 100%; }
 .sheet-backdrop.is-leaving { animation: sheet-out .2s var(--ease) both; pointer-events: none; }
+
+/* ═══════════ Browser bar colour on iPhone (Safari) ═══════════
+   Newer Safari ignores the theme-color tag and tints its top bar from the page's html background, which was a pale
+   lavender that read as a white strip above the page. The home-screen app draws the page's own gradient under the
+   status bar, so the bar here is tinted with the same purple. Each colour theme rotates the page's hue with a
+   filter, which does not change the colour Safari reads, so each one is given its already-rotated tint. */
+html { background-color: #e6d9f6; }
+html[data-bg="sky"] { background-color: #cbe2ee; }
+html[data-bg="mint"] { background-color: #c5e6d8; }
+html[data-bg="rose"] { background-color: #f7d6e2; }
+html[data-bg="sand"] { background-color: #eadccc; }
+html[data-bg="white"] { background-color: #dfdde0; }

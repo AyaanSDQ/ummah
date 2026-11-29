@@ -10,7 +10,7 @@
 <script>location.replace("exec.html#view");</script>
 <noscript><meta http-equiv="refresh" content="0; url=exec.html#view"></noscript>
 <script>
-  try { var bg = localStorage.getItem("ummah-bg"); if (bg) { document.documentElement.dataset.bg = bg; var tc = { sky: "#2f6fa8", mint: "#2f8a64", rose: "#b03a6b", sand: "#9a7a3a", white: "#4a4a58" }[bg]; if (tc) document.querySelector('meta[name="theme-color"]').setAttribute("content", tc); } } catch (e) {}
+  try { var bg = localStorage.getItem("ummah-bg"); if (bg) { document.documentElement.dataset.bg = bg; var tc = { sky: "#2f6fa8", mint: "#2f8a64", rose: "#b03a6b", sand: "#9a7a3a", white: "#4a4a58" }[bg]; if (tc) { document.querySelector('meta[name="theme-color"]').setAttribute("content", tc); var mf = document.querySelector('link[rel="manifest"]'); if (mf) mf.setAttribute("href", "manifest-" + bg + ".json"); } } } catch (e) {}
 </script>
 </head>
 <body>
