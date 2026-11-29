@@ -2686,3 +2686,17 @@ html[data-bg="mint"] { background-color: #c5e6d8; }
 html[data-bg="rose"] { background-color: #f7d6e2; }
 html[data-bg="sand"] { background-color: #eadccc; }
 html[data-bg="white"] { background-color: #dfdde0; }
+
+/* ═══════════ Privacy / Terms: one rhythm for every section ═══════════
+   Each section is a heading followed by prose, a list or a table. Whatever follows a heading starts the same
+   distance below it, and whatever comes last in a section leaves the same gap before the next heading, so a
+   closing sentence no longer reads as part of the list above it. Every list item leads with a bold phrase. */
+.legal h2 { margin: 32px 0 10px; }
+.legal h2 + * { margin-top: 0; }
+.legal p, .legal ul, .legal table { margin-top: 0; margin-bottom: 12px; }
+.legal ul { padding-left: 22px; list-style: disc; }
+.legal li { margin: 0 0 8px; padding-left: 2px; }
+.legal li:last-child { margin-bottom: 0; }
+.legal li::marker { color: var(--brand); }
+.legal h2 + p + ul { margin-top: 2px; }
+.legal main > :last-child, main.legal > :last-child { margin-bottom: 0; }
