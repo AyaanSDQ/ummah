@@ -2722,10 +2722,30 @@ html[data-bg="white"] { background-color: #dfdde0; }
   .legal tr { background: none; border: 0; box-shadow: none; border-radius: 0; } /* the table is the panel on wide screens */
 }
 
-/* ═══════════ Admin events: the New post button and the post cards share one grid ═══════════
-   Same icon size, same icon-to-text gap and the same distance from the right edge, so the icons, the text
-   and the arrows sit in the same three columns. */
-.new-post-toggle { gap: 16px; padding-right: 8px; }
-.new-post-toggle .plus-icon { width: 56px; height: 56px; border-radius: 18px; }
-.new-post-toggle .plus-icon svg { width: 25px; height: 25px; }
-.new-post-toggle .chev { width: 30px; height: 30px; }
+/* ═══════════ Admin events: the New post card is a clone of a post card ═══════════
+   Same panel (radius, padding, left strip, shadow), same icon tile, same title and subtitle type, and the same
+   round arrow in the same corner, so the two read as one family. The strip and icon use the brand purple. */
+.new-post-box {
+  --c: var(--brand);
+  padding: 16px 18px; margin-bottom: 12px; border-radius: 24px;
+  box-shadow: inset 4px 0 0 color-mix(in srgb, var(--c) 75%, transparent), inset 1.5px 1.5px 1px rgba(255, 255, 255, .95), 0 18px 36px -22px rgba(45, 20, 90, .4), 0 3px 8px rgba(45, 20, 90, .05) !important;
+}
+.new-post-toggle { position: relative; padding: 0; gap: 16px; border-radius: 0; }
+.new-post-toggle .plus-icon {
+  width: 56px; height: 56px; border-radius: 18px; color: var(--c);
+  background: color-mix(in srgb, var(--c) 13%, rgba(255, 255, 255, .7)); border: 1px solid rgba(255, 255, 255, .9);
+  box-shadow: inset 1px 1px 1px rgba(255, 255, 255, .95), 0 8px 14px -10px color-mix(in srgb, var(--c) 60%, transparent);
+}
+.new-post-toggle .plus-icon svg { width: 25px; height: 25px; stroke-width: 2.4; }
+.np-text { gap: 6px; padding-right: 34px; }
+.np-text .label { font-size: 19px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.22; }
+.np-text small { font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--ink-2); }
+.new-post-toggle .chev {
+  position: absolute; right: -4px; bottom: -2px; width: 30px; height: 30px;
+  background: rgba(255, 255, 255, .7); box-shadow: inset 1px 1px 1px rgba(255, 255, 255, .95), 0 6px 12px -8px rgba(45, 20, 90, .4);
+  transition: background-color .12s ease-out, color .12s ease-out;
+}
+.new-post-toggle .chev svg { width: 15px; height: 15px; stroke-width: 3; }
+.new-post-toggle:active .chev { color: #fff; background: linear-gradient(160deg, var(--accent-2), var(--brand)); }
+.post-form { padding: 0; }
+.post-form.open { padding: 0 0 2px; margin-top: 14px; }
