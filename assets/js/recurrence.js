@@ -11,7 +11,7 @@
 //   interval: 1,                       // every N days / weeks (the form always uses 1)
 //   weekdays: [1, 3, 5],               // weekly: 0 = Sunday .. 6 = Saturday
 //   start: "2026-11-17",               // first date (local)
-//   time: "19:00",                     // local time of day
+//   time: "19:00",                     // local time of day; "" = no set time
 //   ends: { type: "never" } | { type: "on", date: "2026-12-19" } | { type: "count", count: 10 },
 //   changes: [{ from: "2026-12-01", title?, location?, body?, time? }]   // "this and all future" edits
 // }
@@ -98,6 +98,12 @@ export function effectiveFields(row, dateStr) {
   return f;
 }
 
+// The moment stored for a date: its time of day, or noon when there is no set time.
+export function occurrenceTime(date, time) {
+  const [hh, mm] = (time || "12:00").split(":").map(Number);
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), hh || 0, mm || 0).toISOString();
+}
+
 // The occurrences of a series between two dates, as post-shaped objects. Their id
 // is "<series id>@<date>" so every occurrence is unique on a page.
 export function expandSeries(row, from, to) {
@@ -110,7 +116,6 @@ export function expandSeries(row, from, to) {
     const ov = overrides[key] || {};
     if (ov.status === "deleted") continue;
     const f = effectiveFields(row, key);
-    const [hh, mm] = (f.time || "00:00").split(":").map(Number);
     const cancelled = ov.status === "cancelled";
     out.push({
       ...row,
@@ -121,7 +126,8 @@ export function expandSeries(row, from, to) {
       title: f.title,
       location: f.location,
       body: f.body,
-      event_time: new Date(d.getFullYear(), d.getMonth(), d.getDate(), hh || 0, mm || 0).toISOString(),
+      event_time: occurrenceTime(d, f.time),
+      date_only: !f.time,
       status: cancelled ? "cancelled" : "active",
       cancel_reason: cancelled ? ov.cancel_reason || null : null,
     });
@@ -129,9 +135,9 @@ export function expandSeries(row, from, to) {
   return out;
 }
 
-// The next occurrence on or after `from` that is not cancelled.
-export function nextActive(row, from, { days = 400 } = {}) {
-  return expandSeries(row, from, addDays(from, days)).find((o) => o.status === "active") || null;
+// The next occurrence on or after `from` that is not cancelled (and passes `where`, if given).
+export function nextActive(row, from, { days = 400, where = () => true } = {}) {
+  return expandSeries(row, from, addDays(from, days)).find((o) => o.status === "active" && where(o)) || null;
 }
 
 // ── Describing a rule ───────────────────────────────────────────────────
@@ -176,7 +182,7 @@ export function summaryLine(rule) {
 export function validateRule(rule) {
   if (!rule) return null;
   if (!rule.start) return "Pick a start date.";
-  if (!/^\d{2}:\d{2}$/.test(rule.time || "")) return "Add a time for a repeating post.";
+  if (rule.time && !/^\d{2}:\d{2}$/.test(rule.time)) return "Pick a valid time, or leave it empty.";
   const n = Number(rule.interval);
   if (!Number.isInteger(n) || n < 1 || n > 99) return "Repeat interval must be between 1 and 99.";
   if (rule.freq === "weekly" && !(rule.weekdays || []).length) return "Pick at least one day of the week.";

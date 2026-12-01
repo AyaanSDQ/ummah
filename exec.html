@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ummah - Administrative</title>
-<link rel="stylesheet" href="assets/css/app.css?v=214">
+<link rel="stylesheet" href="assets/css/app.css?v=215">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="assets/icons/logo.svg">
@@ -91,7 +91,19 @@
               </div>
               <input type="hidden" name="location">
             </div>
-            <div class="field"><label>Time <span class="form-hint" id="time-hint">(required)</span></label><input class="input" type="datetime-local" name="event_time"></div>
+            <div class="field-pair">
+              <div class="field"><label>Date <span class="form-hint" id="date-hint">(required)</span></label><input class="input" type="date" name="event_date"></div>
+              <div class="field"><label>Time <span class="form-hint">(optional)</span></label><input class="input" type="time" name="event_clock"></div>
+            </div>
+            <div class="field" id="audience-field">
+              <label id="audience-label">Who is it for?</label>
+              <div class="segmented" id="audience-choice" role="radiogroup" aria-labelledby="audience-label">
+                <button type="button" role="radio" data-value="everyone" aria-checked="true">Everyone</button>
+                <button type="button" role="radio" data-value="a" aria-checked="false" tabindex="-1">Lunch A</button>
+                <button type="button" role="radio" data-value="b" aria-checked="false" tabindex="-1">Lunch B</button>
+              </div>
+              <p class="field-help" id="audience-help" aria-live="polite"></p>
+            </div>
             <div class="field repeat-field">
               <label for="repeat-select">Repeat</label>
               <select id="repeat-select" class="input" name="repeat">
@@ -100,14 +112,21 @@
                 <option value="weekly">Weekly</option>
               </select>
               <div id="repeat-panel" class="repeat-panel" hidden>
-                <div id="rep-days" class="repeat-days" role="group" aria-label="Days of the week" hidden>
-                  <button type="button" class="day-chip" data-day="0" aria-pressed="false" aria-label="Sunday">S</button>
-                  <button type="button" class="day-chip" data-day="1" aria-pressed="false" aria-label="Monday">M</button>
-                  <button type="button" class="day-chip" data-day="2" aria-pressed="false" aria-label="Tuesday">T</button>
-                  <button type="button" class="day-chip" data-day="3" aria-pressed="false" aria-label="Wednesday">W</button>
-                  <button type="button" class="day-chip" data-day="4" aria-pressed="false" aria-label="Thursday">T</button>
-                  <button type="button" class="day-chip" data-day="5" aria-pressed="false" aria-label="Friday">F</button>
-                  <button type="button" class="day-chip" data-day="6" aria-pressed="false" aria-label="Saturday">S</button>
+                <div id="rep-days" class="repeat-week" hidden>
+                  <div class="repeat-week-head">
+                    <span class="repeat-label" id="rep-days-label">Repeat on</span>
+                    <button type="button" id="rep-weekdays" class="repeat-preset" aria-pressed="false">Weekdays</button>
+                  </div>
+                  <div class="week-picker" role="group" aria-labelledby="rep-days-label">
+                    <button type="button" class="week-day" data-day="0" aria-pressed="false" aria-label="Sunday">Sun</button>
+                    <button type="button" class="week-day" data-day="1" aria-pressed="false" aria-label="Monday">Mon</button>
+                    <button type="button" class="week-day" data-day="2" aria-pressed="false" aria-label="Tuesday">Tue</button>
+                    <button type="button" class="week-day" data-day="3" aria-pressed="false" aria-label="Wednesday">Wed</button>
+                    <button type="button" class="week-day" data-day="4" aria-pressed="false" aria-label="Thursday">Thu</button>
+                    <button type="button" class="week-day" data-day="5" aria-pressed="false" aria-label="Friday">Fri</button>
+                    <button type="button" class="week-day" data-day="6" aria-pressed="false" aria-label="Saturday">Sat</button>
+                  </div>
+                  <div id="rep-preview" class="repeat-preview" role="img"></div>
                 </div>
                 <div class="repeat-row">
                   <span>Ends</span>
@@ -178,7 +197,7 @@
           </div>
           <input type="hidden" name="location">
           </div>
-          <div class="field"><label for="edit-time">Time</label><input id="edit-time" class="input" type="time" name="time" required></div>
+          <div class="field"><label for="edit-time">Time <span class="form-hint">(optional)</span></label><input id="edit-time" class="input" type="time" name="time"></div>
           <div class="field"><label for="edit-body">Notes</label><textarea id="edit-body" class="input" name="body" rows="3" maxlength="600"></textarea></div>
           <fieldset class="scope-group" id="edit-scope"></fieldset>
           <div id="edit-error" class="cancel-error" role="alert" hidden></div>
@@ -319,13 +338,13 @@
   import { initPanels } from "./assets/js/nav.js?v=1";
   initPanels({ home: "admin", titles: { admin: "Ummah - Administrative", view: "View - Ummah", calendar: "Calendar - Ummah", settings: "Settings - Ummah" } });
 </script>
-<script type="module" src="assets/js/exec.js?v=59"></script>
-<script type="module" src="assets/js/calendar.js?v=46"></script>
+<script type="module" src="assets/js/exec.js?v=60"></script>
+<script type="module" src="assets/js/calendar.js?v=47"></script>
 <script src="assets/js/fx.js?v=4" defer></script>
 <script src="assets/js/sw-register.js?v=3"></script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-<script type="module" src="assets/js/notify.js?v=16"></script>
-<script type="module" src="assets/js/settings.js?v=5"></script>
+<script type="module" src="assets/js/notify.js?v=17"></script>
+<script type="module" src="assets/js/settings.js?v=6"></script>
 <script>document.getElementById("settings-logout")?.addEventListener("click",function(){document.getElementById("header-logout").click();});</script>
 </body>
 </html>

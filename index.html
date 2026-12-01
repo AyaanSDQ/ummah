@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ummah</title>
 <meta name="description" content="Updates, room numbers and events.">
-<link rel="stylesheet" href="assets/css/app.css?v=214">
+<link rel="stylesheet" href="assets/css/app.css?v=215">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="assets/icons/logo.svg">
 <link rel="icon" href="assets/icons/icon-192.png">
@@ -35,6 +35,13 @@
 
   <section data-panel="updates" id="panel-updates">
   <div id="install-banner" class="install-banner" hidden></div>
+  <div id="lunch-nudge" class="install-banner lunch-nudge" hidden>
+    <div class="install-copy">
+      <div class="install-title">Choose your lunch</div>
+      <div class="install-sub">Prayers for Lunch A or B appear once you do.</div>
+    </div>
+    <a href="index.html#settings" class="btn btn-primary" data-panel-link="settings">Choose</a>
+  </div>
 
   <div id="skeleton">
     <div class="skeleton skeleton-hero"></div>
@@ -85,6 +92,24 @@
           <label class="switch"><input type="checkbox" id="notify-switch" disabled aria-label="Notifications"><span class="switch-track"></span></label>
         </div>
       </div>
+      <div class="settings-label">Lunch period</div>
+      <div class="settings-group" id="lunch-settings">
+        <div class="settings-row lunch-row">
+          <span class="settings-row-text"><span id="lunch-regular-label">Mon, Tue, Thu, Fri</span><small>Your usual lunch</small></span>
+          <div class="segmented" role="radiogroup" aria-labelledby="lunch-regular-label" data-lunch="regular">
+            <button type="button" role="radio" data-value="a" aria-checked="false">Lunch A</button>
+            <button type="button" role="radio" data-value="b" aria-checked="false" tabindex="-1">Lunch B</button>
+          </div>
+        </div>
+        <div class="settings-row lunch-row">
+          <span class="settings-row-text"><span id="lunch-wednesday-label">Wednesday</span><small>Picked separately, as the schedule can change</small></span>
+          <div class="segmented" role="radiogroup" aria-labelledby="lunch-wednesday-label" data-lunch="wednesday">
+            <button type="button" role="radio" data-value="a" aria-checked="false">Lunch A</button>
+            <button type="button" role="radio" data-value="b" aria-checked="false" tabindex="-1">Lunch B</button>
+          </div>
+        </div>
+      </div>
+      <p class="settings-help" id="lunch-hint" role="status">Prayers for one lunch show only to people in that lunch.</p>
       <div class="settings-label">Background</div>
       <div class="settings-group settings-swatches" id="bg-swatches" role="radiogroup" aria-label="Background colour"></div>
       <div class="settings-label">About</div>
@@ -121,13 +146,13 @@
   import { initPanels } from "./assets/js/nav.js?v=1";
   initPanels({ home: "updates", titles: { updates: "Ummah", calendar: "Calendar - Ummah", settings: "Settings - Ummah" } });
 </script>
-<script type="module" src="assets/js/reader.js?v=53"></script>
-<script type="module" src="assets/js/calendar.js?v=46"></script>
+<script type="module" src="assets/js/reader.js?v=54"></script>
+<script type="module" src="assets/js/calendar.js?v=47"></script>
 <script type="module" src="assets/js/install.js?v=12"></script>
 <script src="assets/js/fx.js?v=4" defer></script>
 <script src="assets/js/sw-register.js?v=3"></script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-<script type="module" src="assets/js/notify.js?v=16"></script>
-<script type="module" src="assets/js/settings.js?v=5"></script>
+<script type="module" src="assets/js/notify.js?v=17"></script>
+<script type="module" src="assets/js/settings.js?v=6"></script>
 </body>
 </html>

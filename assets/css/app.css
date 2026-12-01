@@ -1365,20 +1365,12 @@ body {
 /* ── New post form: the Repeat control ── */
 .repeat-field > select { width: 100%; }
 .repeat-panel { display: grid; gap: 10px; margin-top: 10px; padding: 12px; border-radius: 14px; background: var(--glass); border: 1px solid rgba(255, 255, 255, .85); }
-.repeat-panel[hidden], .repeat-row[hidden], .repeat-days[hidden], .repeat-summary:empty { display: none; }
+.repeat-panel[hidden], .repeat-row[hidden], .repeat-week[hidden], .repeat-summary:empty { display: none; }
 .repeat-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13.5px; color: var(--ink-2); }
 .repeat-row[hidden] { display: none; }
 .input.input-sm { width: auto; min-width: 0; padding: 8px 10px; font-size: 14px; }
 .repeat-row input[type="number"].input-sm { width: 72px; }
 .repeat-row input[type="date"].input-sm { flex: 1 1 150px; }
-.repeat-days { display: flex; gap: 6px; }
-.day-chip {
-  flex: 1 1 0; min-width: 0; height: 38px; padding: 0; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface);
-  font: 700 13px var(--font-body); color: var(--ink-2); cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease), scale .15s var(--ease);
-}
-.day-chip:active { scale: .94; }
-.day-chip.on { background: var(--brand); border-color: var(--brand); color: #fff; }
-.day-chip:focus-visible { outline: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 25%, transparent); }
 .repeat-summary { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--brand); }
 .repeat-summary.is-error { color: var(--danger); }
 
@@ -2420,11 +2412,7 @@ main.legal > * { position: relative; z-index: 1; }
 
 /* Repeat: select, then "Repeat on", then "Ends", then the summary, each with its own label above */
 .repeat-panel { display: flex; flex-direction: column; gap: 16px; margin-top: 12px; padding: 16px; border-radius: 22px; background: linear-gradient(140deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .25)); border: 1px solid rgba(255, 255, 255, .85); box-shadow: inset 1px 1px 1px rgba(255, 255, 255, .95); }
-.repeat-panel[hidden], .repeat-days[hidden], .repeat-row[hidden], .repeat-summary:empty { display: none; }
-.repeat-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-.repeat-days::before { content: "Repeat on"; grid-column: 1 / -1; margin-bottom: 4px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
-.day-chip { width: auto; aspect-ratio: 1; min-width: 0; padding: 0; border-radius: 50%; font-size: 14px; font-weight: 700; }
-.day-chip.on { background: linear-gradient(160deg, var(--accent-2), var(--brand)); border-color: transparent; box-shadow: 0 8px 14px -8px color-mix(in srgb, var(--brand) 80%, transparent); }
+.repeat-panel[hidden], .repeat-week[hidden], .repeat-row[hidden], .repeat-summary:empty { display: none; }
 .repeat-row { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 .repeat-row > span { font-size: 13px; font-weight: 700; color: var(--ink-2); }
 .repeat-row .input-sm, .repeat-row .dtp { width: 100%; flex: none; min-height: 46px; border-radius: 14px; }
@@ -2448,8 +2436,6 @@ main.legal > * { position: relative; z-index: 1; }
 .logout-pill { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 18px; margin: 0; line-height: 1; }
 .settings-logout { width: 100%; background: none; border: 0; font: inherit; font-size: 16px; font-weight: 700; color: #c0334a; text-align: left; cursor: pointer; }
 .settings-logout:active { background: color-mix(in srgb, #c0334a 8%, transparent); }
-.repeat-days { grid-template-columns: repeat(7, minmax(0, 1fr)); width: 100%; box-sizing: border-box; }
-.day-chip { width: 100%; max-width: 100%; }
 
 /* Admin list rows: type label on the left; "Repeats" and "Pinned" grouped together on the right */
 .exec-item .list-kicker { gap: 8px; }
@@ -2542,7 +2528,7 @@ main.legal > * { position: relative; z-index: 1; }
 .np-text small { font-size: 13px; font-weight: 500; color: var(--ink-3); }
 .new-post-toggle .chev { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; color: var(--ink-2); background: rgba(255, 255, 255, .6); border: 1px solid rgba(255, 255, 255, .9); box-shadow: inset 1px 1px 1px rgba(255, 255, 255, .95); }
 .post-form { padding: 0 12px; }
-.post-form.open { max-height: 1800px; padding: 0 12px 14px; margin-top: 8px; }
+.post-form.open { max-height: 2400px; padding: 0 12px 14px; margin-top: 8px; }
 
 /* event rows */
 .exec-item.list-card {
@@ -2640,7 +2626,7 @@ main.legal > * { position: relative; z-index: 1; }
    notification prompts, a post's own screen and its Edit / Cancel / Delete panels, the repeat options, the date picker */
 .feed-section:not([hidden]), #load-more-wrap:not([hidden]), .install-banner:not([hidden]), #occ-strip:not([hidden]),
 #detail-content:not([hidden]), .detail-actionbar:not([hidden]), .notes-form:not([hidden]), .cancel-form:not([hidden]),
-.repeat-panel:not([hidden]), .repeat-days:not([hidden]), .repeat-row:not([hidden]), .dtp:not([hidden]) {
+.repeat-panel:not([hidden]), .repeat-week:not([hidden]), .repeat-row:not([hidden]), .dtp:not([hidden]) {
   animation: enter .26s var(--ease) both;
 }
 /* error messages drop in from just above */
@@ -2751,3 +2737,99 @@ html[data-bg="white"] { background-color: #dfdde0; }
 .new-post-toggle:active .chev { color: #fff; background: linear-gradient(160deg, var(--accent-2), var(--brand)); }
 .post-form { padding: 0; }
 .post-form.open { padding: 0 0 2px; margin-top: 14px; }
+
+/* Calendar empty month ("Nothing in … yet"): same liquid glass as every other card */
+#calendar .empty-card, #calendar .empty-card.compact, #calendar .empty-card.empty-calendar {
+  position: relative; margin: 6px 0 0; padding: 30px 24px 28px; border-radius: 28px; overflow: hidden;
+  background: linear-gradient(140deg, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .28) 55%, rgba(255, 255, 255, .42) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, .7) !important;
+  box-shadow: inset 1.5px 1.5px 1px rgba(255, 255, 255, .95), inset -1px -1px 1px rgba(255, 255, 255, .35), 0 22px 44px -24px rgba(45, 20, 90, .42), 0 3px 8px rgba(45, 20, 90, .06) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(2); backdrop-filter: blur(26px) saturate(2);
+}
+#calendar .empty-card::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: inherit; background: linear-gradient(125deg, rgba(255, 255, 255, .38) 0%, rgba(255, 255, 255, .08) 28%, transparent 48%); }
+#calendar .empty-card > * { position: relative; z-index: 1; }
+#calendar .empty-card .empty-art { margin: 0 0 14px; }
+#calendar .empty-card .empty-art svg { width: 60px; height: 60px; }
+#calendar .empty-card .empty-title { font-size: 19px; font-weight: 750; letter-spacing: -0.02em; color: var(--ink); }
+#calendar .empty-card .empty-copy { max-width: 28ch; margin: 8px auto 0; font-size: 14.5px; font-weight: 500; line-height: 1.5; color: var(--ink-2); }
+
+/* ═══════════ Segmented choice: Lunch A / Lunch B, and who a prayer is for ═══════════
+   One soft track holding equal pills; the chosen one is the same purple as a chosen post type. */
+.segmented {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: 999px;
+  background: color-mix(in srgb, var(--brand) 7%, rgba(255, 255, 255, .6)); border: 1px solid rgba(91, 46, 145, .14);
+}
+.segmented button {
+  min-width: 0; min-height: 44px; padding: 0 6px; border: 1px solid transparent; border-radius: 999px; background: transparent; cursor: pointer;
+  font: 700 14px var(--font-body); color: var(--ink-2); white-space: nowrap;
+  transition: background-color .15s var(--ease), color .15s var(--ease), box-shadow .15s var(--ease), scale .15s var(--ease);
+}
+.segmented button:hover:not(:disabled) { background: rgba(255, 255, 255, .7); }
+.segmented button:active:not(:disabled) { scale: .96; }
+.segmented button[aria-checked="true"], .segmented button[aria-checked="true"]:hover:not(:disabled) {
+  color: #fff; background: linear-gradient(160deg, var(--accent-2), var(--brand));
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .4), 0 10px 18px -10px color-mix(in srgb, var(--brand) 80%, transparent);
+}
+.segmented button:disabled { opacity: .4; cursor: not-allowed; }
+.segmented button:focus-visible { outline: 0; border-radius: 999px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 35%, transparent); }
+
+/* Settings: each lunch row stacks its label over the choice */
+.settings-row.lunch-row { flex-direction: column; align-items: stretch; gap: 10px; cursor: default; }
+.settings-row.lunch-row:active { background: none; }
+.settings-help { margin: 10px 6px 0; font-size: 13px; font-weight: 500; line-height: 1.45; color: var(--ink-3); }
+
+/* Updates: the reminder to choose a lunch (the same card as the install banner) */
+.lunch-nudge .btn-primary { margin-left: auto; text-decoration: none; display: inline-flex; align-items: center; }
+
+/* The "Lunch A" label on cards */
+.lunch-tag {
+  display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  font-size: 11.5px; font-weight: 700; line-height: 1.3; letter-spacing: 0; text-transform: none; color: var(--brand-600);
+  background: color-mix(in srgb, var(--brand) 10%, rgba(255, 255, 255, .7)); border: 1px solid color-mix(in srgb, var(--brand) 20%, transparent);
+}
+.hero-eyebrow .lunch-tag { margin-right: auto; }
+.list-card .list-kicker:has(.lunch-tag), .cal-ev .cal-ev-kicker:has(.lunch-tag) { flex-wrap: wrap; justify-content: flex-start; row-gap: 6px; }
+.hist-meta .lunch-tag { padding: 1px 7px; font-size: 11px; }
+
+/* Calendar: a post with no set time shows its date where the time would be */
+.cal-ev .cal-ev-when.is-date b { font-size: 17px; letter-spacing: -0.01em; }
+
+/* New post: date and time side by side when there is room */
+.field-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); column-gap: 10px; }
+.field-help { margin: 8px 4px 0; font-size: 12.5px; font-weight: 500; line-height: 1.4; color: var(--ink-3); }
+
+/* ═══════════ Weekly repeat: weekday tiles heading a small month view ═══════════ */
+.repeat-week { display: flex; flex-direction: column; gap: 10px; }
+.repeat-week-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.repeat-label { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.repeat-preset, .week-day {
+  cursor: pointer; font-family: var(--font-body); font-weight: 700; color: var(--ink-2);
+  background: linear-gradient(140deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .4)); border: 1px solid rgba(91, 46, 145, .16);
+  box-shadow: inset 1px 1px 1px rgba(255, 255, 255, .95), 0 6px 12px -10px rgba(45, 20, 90, .3);
+  transition: background-color .15s var(--ease), color .15s var(--ease), box-shadow .15s var(--ease), scale .15s var(--ease);
+}
+.repeat-preset { min-height: 34px; padding: 0 14px; border-radius: 999px; font-size: 12.5px; color: var(--brand); }
+.week-picker, .rep-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.week-day { min-width: 0; min-height: 48px; padding: 0; border-radius: 14px; font-size: 13px; }
+.repeat-preset:active, .week-day:active { scale: .95; }
+.week-day[aria-pressed="true"], .repeat-preset[aria-pressed="true"] {
+  color: #fff; border-color: rgba(255, 255, 255, .4); background: linear-gradient(160deg, var(--accent-2), var(--brand));
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .4), 0 10px 16px -10px color-mix(in srgb, var(--brand) 80%, transparent);
+}
+.repeat-preset:focus-visible, .week-day:focus-visible { outline: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 35%, transparent); }
+.week-day:focus-visible { border-radius: 14px; }
+.rep-preview-title { margin: 2px 4px 6px; font-size: 14px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+.rep-cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 44px; border-radius: 12px; border: 1px solid transparent; font-size: 13.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.rep-cell b { font-weight: 600; line-height: 1; }
+.rep-cell i { width: 16px; height: 3px; border-radius: 2px; }
+.rep-cell small { position: absolute; top: 2px; font-size: 8.5px; font-weight: 700; line-height: 1; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); }
+.rep-cell.is-today { border-color: color-mix(in srgb, var(--brand) 45%, transparent); }
+.rep-cell.is-before { opacity: .38; }
+.rep-cell.is-on { color: var(--brand-600); background: color-mix(in srgb, var(--brand) 12%, rgba(255, 255, 255, .7)); border-color: rgba(255, 255, 255, .85); }
+.rep-cell.is-on b { font-weight: 800; }
+.rep-cell.is-on i { background: var(--brand); }
+@media (max-width: 420px) {
+  .repeat-panel { padding: 14px 8px; }
+  .week-picker, .rep-grid { gap: 3px; }
+  .week-day { font-size: 12px; }
+}

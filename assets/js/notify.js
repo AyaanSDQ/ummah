@@ -1,3 +1,5 @@
+import { getPrefs } from "./lunch.js?v=1";
+
 // Public OneSignal App ID — a public identifier meant to ship in client
 // code (same trust model as the Supabase anon key), not a secret.
 const ONESIGNAL_APP_ID = "73a18eab-2f8d-4909-8005-72bb95c080e5";
@@ -17,10 +19,11 @@ if (sw) {
   else if (hint) hint.textContent = isIOS() ? "On iPhone, add Ummah to your Home Screen first to turn this on." : "This browser doesn't support notifications.";
 }
 
-// The first time the app is opened as an installed app (Home Screen on iPhone, the installed app on
-// Android, Samsung and Windows), ask once whether to turn notifications on. It does not wait for the
-// notification service to load, so a slow or failing service can no longer keep the question from appearing.
-if (isInstalledApp() && supportsPush() && Notification.permission === "default" && !alreadyAsked()) {
+// The first time the app is opened somewhere notifications can work (any supporting browser; on
+// iPhone only the Home Screen app), ask once whether to turn them on. Either answer is remembered,
+// as is using the Settings switch, so it is not asked again. It does not wait for the notification
+// service to load, so a slow or failing service can no longer keep the question from appearing.
+if (supportsPush() && (!isIOS() || isInstalledApp()) && Notification.permission === "default" && !alreadyAsked()) {
   setTimeout(showFirstLaunchPrompt, 800); // let the page finish appearing first
 }
 
@@ -109,6 +112,7 @@ async function initNotifySwitch() {
   });
 
   sw.addEventListener("change", async () => {
+    markAsked(); // a choice made here counts as the answer too
     sw.disabled = true;
     try {
       if (sw.checked) {
@@ -125,6 +129,27 @@ async function initNotifySwitch() {
 
   OneSignal.User.PushSubscription.addEventListener("change", render);
   render();
+
+  // A prayer for one lunch is pushed only to that lunch, so a subscribed reader's choice is
+  // attached to their subscription. Administrators have no lunch choice (no lunch settings).
+  if (document.getElementById("lunch-settings")) {
+    const tag = () => {
+      if (!subscribed()) return;
+      const { regular, wednesday } = getPrefs();
+      const tags = { lunch_regular: regular, lunch_wed: wednesday };
+      for (const [key, value] of Object.entries(tags)) {
+        try {
+          if (value) OneSignal.User.addTag(key, value);
+          else OneSignal.User.removeTag(key);
+        } catch (err) {
+          console.error(err);
+        }
+      }
+    };
+    document.addEventListener("lunchchange", tag);
+    OneSignal.User.PushSubscription.addEventListener("change", tag);
+    tag();
+  }
 }
 
 // ── First-launch question ────────────────────────────────────────────────
@@ -137,12 +162,12 @@ function showFirstLaunchPrompt() {
   el.innerHTML = `
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="notify-sheet-title">
       <div class="sheet-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
-      <h2 class="sheet-title" id="notify-sheet-title">Turn on notifications?</h2>
+      <h2 class="sheet-title" id="notify-sheet-title">Enable notifications?</h2>
       <p class="sheet-copy">Get told the moment a prayer, event or cancellation is posted. You can change this any time in Settings.</p>
       <p class="sheet-note" id="notify-sheet-note" role="status" hidden></p>
       <div class="sheet-actions">
-        <button type="button" class="btn btn-primary btn-lg" id="notify-sheet-yes">Turn on</button>
-        <button type="button" class="btn btn-secondary btn-lg" id="notify-sheet-no">Not now</button>
+        <button type="button" class="btn btn-primary btn-lg" id="notify-sheet-yes">Enable Notifications</button>
+        <button type="button" class="btn btn-secondary btn-lg" id="notify-sheet-no">Not Now</button>
       </div>
     </div>`;
   document.body.appendChild(el);
@@ -157,6 +182,17 @@ function showFirstLaunchPrompt() {
     setTimeout(() => el.remove(), 220);
   };
 
+  // Keyboard: Escape is "Not Now", and Tab stays inside the question while it is open.
+  el.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !no.disabled) return no.click();
+    if (e.key !== "Tab") return;
+    const buttons = [yes, no].filter((b) => !b.hidden && !b.disabled);
+    if (!buttons.length) return;
+    e.preventDefault();
+    const at = buttons.indexOf(document.activeElement);
+    buttons[(at + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus();
+  });
+
   no.addEventListener("click", () => { markAsked(); close(); });
 
   yes.addEventListener("click", async () => {
@@ -164,9 +200,17 @@ function showFirstLaunchPrompt() {
     yes.textContent = "Turning on…";
     markAsked(); // answered: it is not asked again, whatever happens next
     try {
-      const OneSignal = await startOneSignal();
-      if (Notification.permission === "default") await OneSignal.Notifications.requestPermission();
-      if (Notification.permission === "granted") await OneSignal.User.PushSubscription.optIn();
+      // Ask the browser straight from the tap: Safari refuses the question once the tap is "old",
+      // which it can be by the time the notification service has loaded.
+      if (Notification.permission === "default") await Notification.requestPermission();
+      if (Notification.permission === "granted") {
+        // A blocked or unreachable service never answers, so don't wait on it for ever.
+        const OneSignal = await Promise.race([
+          startOneSignal(),
+          new Promise((_, reject) => setTimeout(() => reject(new Error("Notification service did not answer")), 10000)),
+        ]);
+        await OneSignal.User.PushSubscription.optIn();
+      }
     } catch (err) {
       console.error(err);
       note.textContent = "Notifications couldn't be turned on right now. You can try again from Settings.";

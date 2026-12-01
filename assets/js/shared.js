@@ -111,6 +111,62 @@ export function effectiveTime(update) {
   return update.event_time || update.created_at;
 }
 
+// ── Posts with a date but no time ────────────────────────────────────────
+// Such a post stores noon on its date (so the date holds in nearby time zones); the
+// time is never shown, it sorts ahead of that day's timed posts, and it counts as
+// still to come until the day is over.
+
+export function isDateOnly(update) {
+  return !!(update.date_only && update.event_time);
+}
+
+// The post's time as text, or "" when it has none.
+export function timeText(update) {
+  return update.event_time && !isDateOnly(update) ? formatTime(update.event_time) : "";
+}
+
+export function sortTime(update) {
+  const t = new Date(effectiveTime(update));
+  if (isDateOnly(update)) t.setHours(0, 0, 0, 0);
+  return t.getTime();
+}
+
+export function hasPassed(update, now = new Date()) {
+  const t = new Date(effectiveTime(update));
+  if (isDateOnly(update)) t.setHours(23, 59, 59, 999);
+  return t < now;
+}
+
+// ── Segmented choice (Lunch A / Lunch B, Everyone / ...) ─────────────────
+// A row of role="radio" buttons with data-value. Arrow keys move the choice.
+
+export function setSegmented(group, value) {
+  const options = [...group.querySelectorAll('[role="radio"]')];
+  const checked = options.find((b) => b.dataset.value === value);
+  for (const b of options) {
+    b.setAttribute("aria-checked", String(b === checked));
+    b.tabIndex = b === (checked || options[0]) ? 0 : -1;
+  }
+}
+
+export function wireSegmented(group, onChange) {
+  const choose = (b) => {
+    if (!b || b.disabled || b.getAttribute("aria-checked") === "true") return;
+    setSegmented(group, b.dataset.value);
+    onChange(b.dataset.value);
+  };
+  group.addEventListener("click", (e) => choose(e.target.closest('[role="radio"]')));
+  group.addEventListener("keydown", (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const options = [...group.querySelectorAll('[role="radio"]:not(:disabled)')];
+    const next = options[(options.indexOf(e.target) + step + options.length) % options.length];
+    next?.focus();
+    choose(next);
+  });
+}
+
 // Which feed section a post belongs in, judged by its effective time.
 export function bucketOf(update, now = new Date()) {
   const t = new Date(effectiveTime(update));

@@ -7,7 +7,7 @@
 // project's service_role key (stored in Supabase Vault, not in this repo),
 // which satisfies this function's default JWT verification.
 
-import { buildNotification, type PostFacts } from "./message.ts";
+import { buildNotification, lunchFilters, type PostFacts } from "./message.ts";
 
 const ONESIGNAL_APP_ID = Deno.env.get("ONESIGNAL_APP_ID");
 const ONESIGNAL_REST_API_KEY = Deno.env.get("ONESIGNAL_REST_API_KEY");
@@ -41,11 +41,14 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: "Server not configured" }), { status: 500 });
   }
 
-  const { heading, message } = buildNotification(
-    { event, type, title, body: payload.body, location: payload.location, event_time: payload.event_time,
-      recurrence: payload.recurrence, cancel_reason: payload.cancel_reason },
-    SITE_TIMEZONE,
-  );
+  const post: PostFacts = {
+    event, type, title, body: payload.body, location: payload.location, event_time: payload.event_time,
+    recurrence: payload.recurrence, cancel_reason: payload.cancel_reason,
+    lunch_audience: payload.lunch_audience, date_only: payload.date_only,
+  };
+  const { heading, message } = buildNotification(post, SITE_TIMEZONE);
+  // A prayer for one lunch goes only to that lunch; everything else goes to every subscriber.
+  const filters = lunchFilters(post, SITE_TIMEZONE);
 
   const res = await fetch("https://api.onesignal.com/notifications", {
     method: "POST",
@@ -56,7 +59,8 @@ Deno.serve(async (req) => {
     body: JSON.stringify({
       app_id: ONESIGNAL_APP_ID,
       target_channel: "push",
-      included_segments: ["Total Subscriptions"], // this app has no "Subscribed Users" segment; OneSignal only delivers to opted-in subscriptions anyway
+      // This app has no "Subscribed Users" segment; OneSignal only delivers to opted-in subscriptions anyway.
+      ...(filters ? { filters } : { included_segments: ["Total Subscriptions"] }),
       headings: { en: heading },
       contents: { en: message },
       url: `${SITE_URL}#post-${id}`,
