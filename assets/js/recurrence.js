@@ -104,6 +104,12 @@ export function occurrenceTime(date, time) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate(), hh || 0, mm || 0).toISOString();
 }
 
+// What is saved for a post on a date: the time of day, or 12:00 UTC when there is none (the
+// date then reads the same in every time zone; see onItsDate in shared.js).
+export function storedTime(date, time) {
+  return time ? occurrenceTime(date, time) : new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12)).toISOString();
+}
+
 // The occurrences of a series between two dates, as post-shaped objects. Their id
 // is "<series id>@<date>" so every occurrence is unique on a page.
 export function expandSeries(row, from, to) {

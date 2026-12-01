@@ -112,12 +112,20 @@ export function effectiveTime(update) {
 }
 
 // ── Posts with a date but no time ────────────────────────────────────────
-// Such a post stores noon on its date (so the date holds in nearby time zones); the
-// time is never shown, it sorts ahead of that day's timed posts, and it counts as
-// still to come until the day is over.
+// Such a post stores 12:00 UTC on its date; the time is never shown, it sorts ahead of that
+// day's timed posts, and it counts as still to come until the day is over.
 
 export function isDateOnly(update) {
   return !!(update.date_only && update.event_time);
+}
+
+// A row as it comes from the database, with a no-time post moved to local noon on its date, so
+// every page shows that date whatever the reader's time zone. Safe to call twice. (A repeating
+// post's dates come from its rule instead, so its row is left alone.)
+export function onItsDate(row) {
+  if (!row || !isDateOnly(row) || row.recurrence || row.day_localised) return row;
+  const t = new Date(row.event_time);
+  return { ...row, day_localised: true, event_time: new Date(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), 12).toISOString() };
 }
 
 // The post's time as text, or "" when it has none.

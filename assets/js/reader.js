@@ -5,6 +5,7 @@ import {
   escapeHtml,
   timeText,
   isDateOnly,
+  onItsDate,
   sortTime,
   hasPassed,
   formatEventDate,
@@ -23,8 +24,8 @@ import {
   keepPlace,
   revealNew,
   swapCard,
-} from "./shared.js?v=37";
-import { expandSeries, nextActive, describeRule, parseKey, addDays, startOfDay } from "./recurrence.js?v=4";
+} from "./shared.js?v=38";
+import { expandSeries, nextActive, describeRule, parseKey, addDays, startOfDay } from "./recurrence.js?v=5";
 import { isVisible, lunchTagHtml, hasChosenLunches } from "./lunch.js?v=1";
 
 const PAGE_SIZE = 20;
@@ -144,7 +145,7 @@ async function fetchTodayAndUpcoming(now) {
   if (todayRes.error) console.error("Failed to load today's updates", todayRes.error);
   if (upcomingRes.error) console.error("Failed to load upcoming updates", upcomingRes.error);
   const regular = (r) => !r.pinned && r.status !== "cancelled" && !r.recurrence;
-  return { today: (todayRes.data || []).filter(regular), upcoming: (upcomingRes.data || []).filter(regular) };
+  return { today: (todayRes.data || []).filter(regular).map(onItsDate), upcoming: (upcomingRes.data || []).filter(regular).map(onItsDate) };
 }
 
 // Every active pinned post, whatever its date. (A cancelled pinned post is
@@ -152,14 +153,14 @@ async function fetchTodayAndUpcoming(now) {
 async function fetchPinned() {
   const { data, error } = await baseQuery().eq("pinned", true);
   if (error) console.error("Failed to load pinned updates", error);
-  return sortPinned((data || []).filter((r) => r.status === "active" && !r.recurrence));
+  return sortPinned((data || []).filter((r) => r.status === "active" && !r.recurrence).map(onItsDate));
 }
 
 // Every cancelled post, whatever its date or pin state.
 async function fetchCancelled() {
   const { data, error } = await baseQuery().eq("status", "cancelled");
   if (error) console.error("Failed to load cancelled updates", error);
-  return sortCancelled((data || []).filter((r) => !r.recurrence));
+  return sortCancelled((data || []).filter((r) => !r.recurrence).map(onItsDate));
 }
 
 // Cancellations still ahead come first (soonest first), then past ones (most
@@ -264,7 +265,7 @@ async function fetchHistoryPage(now) {
     baseQuery().is("event_time", null).lt("created_at", start).order("created_at", { ascending: false }).range(untimedOffset, untimedOffset + PAGE_SIZE - 1),
   ]);
   if (timedRes.error || untimedRes.error) console.error("Failed to load history", timedRes.error || untimedRes.error);
-  const timed = timedRes.data || [];
+  const timed = (timedRes.data || []).map(onItsDate);
   const untimed = untimedRes.data || [];
 
   const page = [];
@@ -613,7 +614,7 @@ function setupRealtime() {
 let hadConnection = false;
 
 function handleRealtimeEvent(payload) {
-  const row = payload.new;
+  const row = onItsDate(payload.new);
   if (!row || row.type === "exec_meeting") return; // RLS already blocks this for anon; defensive only
   if (row.recurrence || seriesRows.some((s) => s.id === row.id)) return handleSeriesEvent(row);
   if (row.status !== "deleted" && !isVisible(row)) return handleOtherLunch(row);
