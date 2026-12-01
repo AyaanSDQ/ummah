@@ -5,7 +5,7 @@
 // For a weekly post the days are picked from a row of weekday tiles that heads a
 // small calendar, so the dates the post will land on are shown as they are picked.
 
-import { addDays, dateKey, occurrenceDates, parseKey, summaryLine, validateRule } from "./recurrence.js?v=4";
+import { addDays, dateKey, occurrenceDates, parseKey, summaryLine, validateRule } from "./recurrence.js?v=5";
 
 const PREVIEW_WEEKS = 5;
 const WEEKDAYS = [1, 2, 3, 4, 5];

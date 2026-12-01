@@ -2,12 +2,12 @@ import { supabase } from "./supabase-client.js";
 import { icon } from "./icons.js?v=16";
 import {
   describeRule, describeEnds, expandSeries, nextActive, effectiveFields, endBefore, withChange, firstOccurrence,
-  isFirstOccurrence, overrideCount, parseKey, addDays, startOfDay, occurrenceTime,
-} from "./recurrence.js?v=4";
-import { setupRepeat } from "./exec-repeat.js?v=4";
+  isFirstOccurrence, overrideCount, parseKey, addDays, startOfDay, storedTime,
+} from "./recurrence.js?v=5";
+import { setupRepeat } from "./exec-repeat.js?v=5";
 import { enhancePickers } from "./datetime-picker.js?v=9";
 import { setupRooms, setRoom } from "./exec-room.js?v=2";
-import { TYPE_META, escapeHtml, formatTime, formatDateHeading, formatEventDate, localDateKey, roomLabel, cancelledBanner, animateRemove, keepPlace, playEnter, revealNew, swapCard, timeText, hasPassed, setSegmented, wireSegmented } from "./shared.js?v=37";
+import { TYPE_META, escapeHtml, formatTime, formatDateHeading, formatEventDate, localDateKey, roomLabel, cancelledBanner, animateRemove, keepPlace, playEnter, revealNew, swapCard, timeText, hasPassed, setSegmented, wireSegmented, onItsDate } from "./shared.js?v=38";
 import { LUNCH_LABEL, lunchDayKey, lunchTagHtml } from "./lunch.js?v=1";
 
 const loginView = document.getElementById("login-view");
@@ -132,7 +132,7 @@ async function renderForSession(session) {
   // The View section is the public Updates page; it starts loading now so it is ready when opened.
   if (!readerLoaded) {
     readerLoaded = true;
-    import("./reader.js?v=54").catch((err) => console.error("Failed to load the preview", err));
+    import("./reader.js?v=55").catch((err) => console.error("Failed to load the preview", err));
   }
 }
 
@@ -189,7 +189,7 @@ function setupRealtime() {
   execChannel = supabase
     .channel("exec-updates")
     .on("postgres_changes", { event: "*", schema: "public", table: "updates" }, (payload) => {
-      if (payload.new && payload.new.type !== "exec_meeting") applyExecRealtimeRow(payload.new);
+      if (payload.new && payload.new.type !== "exec_meeting") applyExecRealtimeRow(onItsDate(payload.new));
     })
     .subscribe((status) => {
       // After the live connection drops and returns, anything posted in the gap was missed: catch up.
@@ -338,7 +338,7 @@ async function loadEventsAndHeader({ quiet = false } = {}) {
   // Execs see posts in the order they were created (their edit history), not
   // by the event time that readers see.
   listEl.innerHTML = (updates || []).length
-    ? (updates || []).map((u) => execCardHtml(u)).join("")
+    ? (updates || []).map((u) => execCardHtml(onItsDate(u))).join("")
     : `<div class="empty-state">${icon("i-inbox", { size: 22 })}<div class="title">No events posted yet.</div></div>`;
   if (!quiet) playEnter(listEl); // the list replaces the loading placeholder
   syncEventsCount();
@@ -535,13 +535,13 @@ function wireNewPostForm() {
       type: selectedType,
       title,
       location: location || null,
-      event_time: date ? occurrenceTime(parseKey(date), time) : null,
+      event_time: date ? storedTime(parseKey(date), time) : null,
       body: body || null,
       posted_by: currentUserId,
     };
     if (repeat.rule) {
       // The post's own time is the first date the rule actually produces.
-      payload.event_time = occurrenceTime(firstOccurrence(repeat.rule), repeat.rule.time);
+      payload.event_time = storedTime(firstOccurrence(repeat.rule), repeat.rule.time);
       payload.recurrence = repeat.rule;
     }
     // Only sent when used, so ordinary posts don't depend on the newest database columns.
@@ -568,6 +568,7 @@ function wireNewPostForm() {
       return;
     }
 
+    announceChange();
     postForm.reset();
     repeatCtl.reset();
     selectedType = "prayer";
@@ -669,10 +670,16 @@ function wireDetailView() {
     if (currentDetailUpdate && currentDetailUpdate.id === updateId) {
       currentDetailUpdate.body = body || null;
       renderDetailCard(currentDetailUpdate);
-    }
+      announceChange(currentDetailUpdate);
+    } else announceChange();
     notesStatus.textContent = "Saved.";
   });
   notesInput.addEventListener("input", () => { notesStatus.textContent = ""; });
+}
+
+// The Calendar section shows a change at once, without waiting to hear it back from the database.
+function announceChange(row) {
+  document.dispatchEvent(new CustomEvent("postschanged", { detail: { row } }));
 }
 
 async function applyChanges(changes, action) {
@@ -694,6 +701,8 @@ async function applyChanges(changes, action) {
     }
     return;
   }
+
+  announceChange({ ...target, ...changes });
 
   if (action === "delete") {
     const st = history.state || {};
@@ -828,6 +837,7 @@ async function saveSeries(patch, failMessage) {
     return false;
   }
   Object.assign(target, patch);
+  announceChange(target);
   return true;
 }
 
@@ -892,7 +902,7 @@ async function submitEdit() {
     patch = { recurrence: rule, occurrence_overrides: overrides };
     for (const k of ["title", "location", "body"]) if (k in changed) patch[k] = changed[k];
     if ("time" in changed) {
-      patch.event_time = occurrenceTime(firstOccurrence(rule), rule.time);
+      patch.event_time = storedTime(firstOccurrence(rule), rule.time);
       if (!rule.time || "date_only" in row) patch.date_only = !rule.time;
     }
   }
@@ -963,7 +973,7 @@ async function openDetail(updateId, { fromHistory = false } = {}) {
     return;
   }
 
-  currentDetailUpdate = update;
+  currentDetailUpdate = onItsDate(update);
   detailContent.hidden = false;
 
   occStrip.hidden = true;
@@ -971,9 +981,9 @@ async function openDetail(updateId, { fromHistory = false } = {}) {
     detailOccDate = defaultOccurrenceDate(update);
     return renderSeriesDetail();
   }
-  renderDetailCard(update);
-  renderNotes(update);
-  renderActionBar(update);
+  renderDetailCard(currentDetailUpdate);
+  renderNotes(currentDetailUpdate);
+  renderActionBar(currentDetailUpdate);
 }
 
 function renderDetailCard(post) {
@@ -1091,11 +1101,11 @@ async function refreshOpenDetail() {
   const id = detailId;
   const { data } = await supabase.from("updates").select("*").eq("id", id).single();
   if (!data || detailId !== id || !panels.every((p) => p.hidden)) return;
-  currentDetailUpdate = data;
+  currentDetailUpdate = onItsDate(data);
   if (isSeries(data)) return renderSeriesDetail();
-  renderDetailCard(data);
-  renderNotes(data);
-  renderActionBar(data);
+  renderDetailCard(currentDetailUpdate);
+  renderNotes(currentDetailUpdate);
+  renderActionBar(currentDetailUpdate);
 }
 
 function wireStayCurrent() {

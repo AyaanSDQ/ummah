@@ -1038,13 +1038,15 @@ body {
 .cal-pad { pointer-events: none; cursor: default; }
 
 /* loading placeholder = the real "Nothing in … yet" card with shimmer for text */
-.cal-loading-msg .empty-title {
-  width: fit-content; max-width: 100%; color: transparent; user-select: none; border-radius: 8px;
+/* loading: the words keep their space but are not shown (the selector has to outrank the empty card's own colours) */
+#calendar .cal-loading-msg .empty-card .empty-title, #calendar .cal-loading-msg .empty-card .empty-copy { color: transparent; user-select: none; }
+#calendar .cal-loading-msg .empty-card .empty-title {
+  width: fit-content; max-width: 100%; margin-inline: auto; border-radius: 8px;
   background: linear-gradient(90deg, rgba(91, 46, 145, .07) 25%, rgba(91, 46, 145, .14) 50%, rgba(91, 46, 145, .07) 75%);
   background-size: 200% 100%; animation: cal-ghost 1.4s linear infinite;
 }
 @keyframes cal-ghost { to { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) { .cal-loading-msg .empty-title { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #calendar .cal-loading-msg .empty-card .empty-title { animation: none; } }
 
 /* ══════════════ Round 4: admin page, cancel reason, calendar ══════════════ */
 
@@ -1111,16 +1113,11 @@ body {
 .cal-count { flex: none; padding: 3px 10px; border-radius: 999px; background: rgba(91, 46, 145, .1); font-size: 12px; font-weight: 750; color: var(--brand); }
 
 .cal-ev { display: flex; align-items: stretch; gap: 12px; margin: 0 0 10px; padding: 12px; border-radius: 18px; background: var(--glass); border: 1px solid rgba(255, 255, 255, .85); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
-.cal-ev-time { flex: none; width: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; background: color-mix(in srgb, var(--c) 13%, #fff); color: color-mix(in srgb, var(--c) 82%, #1b1626); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 18%, #fff) inset; }
-.cal-ev-body { flex: 1; min-width: 0; padding: 2px 0; }
 .cal-ev-kicker { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 85%, #1b1626); }
 .cal-ev-kicker i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
 .cal-ev-title { margin: 3px 0 0; font-size: 16px; font-weight: 750; line-height: 1.25; letter-spacing: -0.015em; color: var(--ink); overflow-wrap: anywhere; }
-.cal-ev-meta { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
-.cal-ev-meta svg { flex: none; color: var(--c); }
 .cal-ev-notes { margin: 6px 0 0; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); overflow-wrap: anywhere; }
 .cal-ev.is-cancelled .cal-ev-title { text-decoration: line-through; text-decoration-thickness: 2px; opacity: .7; }
-.cal-ev.is-cancelled .cal-ev-time { filter: grayscale(.8); opacity: .7; }
 .cal-ev-cancel { margin-top: 7px; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, var(--danger) 10%, #fff); font-size: 12.5px; font-weight: 650; line-height: 1.35; color: var(--danger); overflow-wrap: anywhere; }
 
 .calendar .cal-panel-heading { margin: 20px 0 10px; }
@@ -1131,7 +1128,6 @@ body {
   .calendar .cal-day, .calendar .cal-pad { min-height: 56px; padding: 5px 2px 6px; border-radius: 12px; }
   .calendar .cal-day .cal-num, .calendar .cal-grid .cal-num { min-width: 26px; height: 26px; font-size: 14px; }
   .cal-ev { gap: 10px; padding: 10px; }
-  .cal-ev-time { width: 56px; }
 }
 @media (max-width: 340px) {
   .calendar .cal-bars { gap: 2px; }
@@ -1228,12 +1224,7 @@ body {
    title or a note pushed the time down. It is now a fixed-size block pinned to the top-left
    of every event, so all times share one column, one size and one baseline. */
 .cal-ev { align-items: flex-start; }
-.cal-ev-time { align-self: flex-start; box-sizing: border-box; width: 64px; height: 60px; min-height: 60px; padding: 0; gap: 2px; text-align: center; white-space: nowrap; }
-.cal-ev-body { align-self: stretch; padding: 0; }
 .cal-ev-kicker { min-height: 14px; line-height: 14px; }
-@media (max-width: 340px) {
-  .cal-ev-time { width: 56px; height: 54px; min-height: 54px; }
-}
 
 /* ══════════════ Round 7: calmer, modern depth ══════════════
    The carved wells were too heavy (gradients, deep inset shadows, bright bottom lips). Now they
@@ -1293,7 +1284,6 @@ body {
 /* ══════════════ Round 9: left-side tiles pop out again ══════════════
    Icon tiles and date tiles use their original raised styling (white edge, top highlight,
    coloured drop shadow). The calendar time block joins them. */
-.cal-ev-time { background: linear-gradient(150deg, color-mix(in srgb, var(--c) 18%, #fff), color-mix(in srgb, var(--c) 6%, #fff)); border: 1px solid rgba(255, 255, 255, .95); box-shadow: 0 1px 0 rgba(255, 255, 255, .95) inset, 0 8px 16px -10px color-mix(in srgb, var(--c) 70%, transparent); }
 
 /* ══════════════ Round 10: quieter pop-out on the left-side tiles ══════════════
    Same raised idea, much less of it: a flat soft tint, a hairline edge and a small, low shadow
@@ -1305,17 +1295,11 @@ body {
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 .date-tile { background: #fff; border: 1px solid color-mix(in srgb, var(--c) 14%, #fff); box-shadow: 0 1px 2px rgba(45, 20, 80, .08), 0 3px 8px -4px color-mix(in srgb, var(--c) 30%, transparent); }
-.cal-ev-time { background: color-mix(in srgb, var(--c) 9%, #fff); border: 1px solid color-mix(in srgb, var(--c) 14%, #fff); box-shadow: 0 1px 2px rgba(45, 20, 80, .08), 0 3px 8px -4px color-mix(in srgb, var(--c) 30%, transparent); }
 .hero-media-icon { background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .3); box-shadow: 0 2px 6px -2px rgba(20, 5, 45, .3); }
 
 /* ══════════════ Round 11: calendar time is one flat line, "12:00 PM" ══════════════
    A single text pill (no line break before the AM/PM), vertically centred on its event card. */
 .cal-ev { align-items: center; }
-.cal-ev-body { align-self: center; }
-.cal-ev-time { display: flex; align-items: center; justify-content: center; align-self: center; box-sizing: border-box; width: 82px; height: 34px; min-height: 0; padding: 0 6px; border-radius: 12px; font-size: 14.5px; font-weight: 750; letter-spacing: -0.01em; line-height: 1; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; color: color-mix(in srgb, var(--c) 82%, #1b1626); }
-@media (max-width: 340px) {
-  .cal-ev-time { width: 74px; height: 32px; font-size: 13.5px; padding: 0 4px; }
-}
 
 /* ══════════════ Round 12 ══════════════ */
 
@@ -1352,11 +1336,6 @@ body {
 .hero-media-icon { color: var(--c); background: rgba(255, 255, 255, .72); border: 1px solid rgba(255, 255, 255, .95); box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 8px 16px -10px color-mix(in srgb, var(--c) 60%, transparent); }
 
 /* ── Timestamps: plain text, no pills or boxes ── */
-.cal-ev-time {
-  width: 76px; height: auto; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
-  justify-content: flex-start; text-align: left; font-size: 14.5px; font-weight: 750; letter-spacing: -0.01em; color: color-mix(in srgb, var(--c) 82%, #1b1626);
-}
-@media (max-width: 340px) { .cal-ev-time { width: 66px; padding: 0; font-size: 13.5px; } }
 .hero-v2 .hero-chips { gap: 6px 16px; }
 .hero-v2 .chip { padding: 0; border: 0; border-radius: 0; background: none; font-size: 14px; font-weight: 600; }
 
@@ -1548,12 +1527,11 @@ body::before {
 .calendar .empty-calendar .empty-art { display: block; }
 .calendar .empty-calendar .empty-title { margin: 6px auto 0; font-size: 16px; font-weight: 750; color: var(--ink); }
 .calendar .empty-calendar .empty-copy { max-width: 32ch; margin: 6px auto 0; font-size: 14px; color: var(--ink-2); }
-.calendar .cal-loading-msg .empty-copy { color: transparent; }
 
 /* Long words and links (a pasted URL, a hyphenated title) wrap onto the next line instead of
    stretching their card, and the whole page, wider than a narrow phone. */
 .app { overflow-wrap: break-word; }
-.list-body, .hist-body, .cal-ev-body, .install-copy { min-width: 0; }
+.list-body, .hist-body, .install-copy { min-width: 0; }
 
 /* ══════════════ Round 12: banner, calendar states and footer links, one consistent pass ══════════════ */
 
@@ -1594,18 +1572,9 @@ body::before {
 
 /* Event rows in the calendar: title first, then clearly labelled time and place, then notes */
 .cal-ev { display: block; padding: 16px; border-radius: 20px; }
-.cal-ev-body { padding: 0; }
 .cal-ev-title { margin: 4px 0 0; font-size: 18px; line-height: 1.25; }
 .cal-ev-cancel { margin-top: 10px; }
-.cal-ev-rows { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
-.cal-ev-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.cal-ev-ico { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; color: color-mix(in srgb, var(--c) 85%, #1b1626); background: color-mix(in srgb, var(--c) 10%, rgba(255, 255, 255, .5)); border: 1px solid color-mix(in srgb, var(--c) 14%, rgba(255, 255, 255, .8)); }
-.cal-ev-ico svg { stroke-width: 2.6; }
-.cal-ev-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.cal-ev-txt b { font-size: 15px; font-weight: 700; line-height: 1.25; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; overflow-wrap: anywhere; }
-.cal-ev-txt small { font-size: 12.5px; font-weight: 600; line-height: 1.3; color: var(--ink-3); }
 .cal-ev-notes { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid rgba(91, 46, 145, .1); font-size: 14px; line-height: 1.5; color: var(--ink-2); }
-.cal-ev.is-cancelled .cal-ev-rows { opacity: .65; }
 @media (max-width: 480px) { .cal-ev { padding: 14px; } .cal-ev-title { font-size: 17px; } }
 
 /* Interaction states stay frosted, never solid white */
@@ -1613,8 +1582,6 @@ body::before {
 .login-sub { max-width: 34ch; }
 
 /* Event card, distributed: identity on the left, time on the right, place and notes full width below */
-.cal-ev-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.cal-ev-id { flex: 1; min-width: 0; }
 .cal-ev-when { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; padding: 7px 12px; border-radius: 14px; background: color-mix(in srgb, var(--c) 9%, rgba(255, 255, 255, .5)); border: 1px solid color-mix(in srgb, var(--c) 14%, rgba(255, 255, 255, .8)); }
 .cal-ev-when b { font-size: 15px; font-weight: 750; line-height: 1.2; white-space: nowrap; color: color-mix(in srgb, var(--c) 80%, #1b1626); font-variant-numeric: tabular-nums lining-nums; }
 .cal-ev-when small { font-size: 12px; font-weight: 600; line-height: 1.2; white-space: nowrap; color: var(--ink-3); }
@@ -1622,15 +1589,12 @@ body::before {
 .cal-ev-place svg { flex: none; color: color-mix(in srgb, var(--c) 85%, #1b1626); stroke-width: 2.6; }
 .cal-ev-place span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
 .cal-ev-place small { font-size: 12.5px; font-weight: 600; color: var(--ink-3); }
-.cal-ev-rows { display: none; }
 .cal-ev-place + .cal-ev-notes { margin-top: 10px; padding-top: 0; border-top: 0; }
 .cal-ev.is-cancelled .cal-ev-when, .cal-ev.is-cancelled .cal-ev-place { opacity: .65; }
-@media (max-width: 480px) { .cal-ev-top { gap: 12px; } .cal-ev-when { padding: 6px 10px; } }
 
 /* Flat event card: one surface, no boxes inside it. Time is plain right-aligned text. */
 .cal-ev-when { padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; gap: 3px; }
 .cal-ev-when b { font-size: 16px; }
-.cal-ev-top { align-items: center; }
 .cal-panel-heading .count, .cal-panel-head .count { background: none; border: 0; box-shadow: none; padding: 0; font-size: 13px; font-weight: 600; color: var(--ink-3); }
 .cal-panel-head .cal-count { background: none; border: 0; box-shadow: none; padding: 0; font-size: 13px; font-weight: 600; color: var(--ink-3); }
 
@@ -1814,8 +1778,8 @@ body[data-panel="calendar"] .app-header, #calendar ~ .app-header { margin-bottom
 #calendar .cal-weekday { padding: 6px 0 8px; border: 0; background: none; font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--ink-3); opacity: 1; }
 #calendar .cal-day, #calendar .cal-pad, #calendar .cal-day:hover, #calendar .cal-day:active, #calendar .cal-day.has, #calendar .cal-day.has:hover,
 #calendar .cal-day.selected, #calendar .cal-day.selected:hover, #calendar .cal-day.selected:active, #calendar .cal-pad:hover {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
-  min-height: 70px; padding: 7px 0 6px; border: 0; border-top: 1px solid var(--cal-line); border-radius: 0; background: none; box-shadow: none;
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
+  height: 70px; min-height: 0; overflow: hidden; padding: 5px 0 3px; border: 0; border-top: 1px solid var(--cal-line); border-radius: 0; background: none; box-shadow: none;
 }
 #calendar .cal-grid > :nth-child(n+8):nth-child(-n+14) { border-top-color: rgba(27, 22, 38, .22); }
 #calendar .cal-day:active { background: rgba(27, 22, 38, .05); }
@@ -1827,10 +1791,11 @@ body[data-panel="calendar"] .app-header, #calendar ~ .app-header { margin-bottom
 #calendar .cal-day.today .cal-num, #calendar .cal-grid .cal-day.today:not(.selected) .cal-num,
 #calendar .cal-day.today.selected .cal-num, #calendar .cal-grid .cal-day.today.selected .cal-num { background: var(--brand); color: #fff; font-weight: 600; }
 #calendar .cal-day.selected:not(.today) .cal-num, #calendar .cal-grid .cal-day.selected:not(.today) .cal-num { background: var(--ink); color: #fff; font-weight: 600; }
-#calendar .cal-bars { width: calc(100% - 8px); min-height: 0; align-self: center; gap: 3px; }
-#calendar .cal-bar { height: 5px; background: color-mix(in srgb, var(--c) 62%, #fff); }
+#calendar .cal-bars { flex: none; width: calc(100% - 8px); height: 27px; min-height: 0; align-self: center; gap: 3px; }
+#calendar .cal-bar { flex: none; height: 5px; background: color-mix(in srgb, var(--c) 62%, #fff); }
 #calendar .cal-bar.is-cancelled { background: none; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--c) 62%, #fff) inset; opacity: .8; }
-#calendar .cal-bars .cal-more { font-size: 10.5px; font-weight: 600; color: var(--ink-3); }
+#calendar .cal-bars .cal-more { font-size: 10.5px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
+@media (max-width: 429px) { #calendar .cal-more-word { display: none; } } /* narrow cells: just "+N" */
 #calendar .cal-legend { margin: 12px 18px 0; padding: 12px 0 0; border-top: 1px solid var(--cal-line); }
 #calendar .cal-nav { display: flex; align-items: center; gap: 0; padding: 3px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--glass-edge); box-shadow: var(--elev-1), 0 10px 18px -14px rgba(60, 30, 100, .45); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
 #calendar .cal-nav .btn.cal-arrow, #calendar .cal-nav .btn.cal-view, #calendar .cal-nav .btn.cal-arrow:hover, #calendar .cal-nav .btn.cal-view:hover {
@@ -2111,13 +2076,13 @@ body::before {
 /* ═══════════ Distributed layouts: content spread across the card width ═══════════ */
 
 /* Calendar event card: title and place on the left, time and date on the right */
-.cal-ev { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "kicker kicker" "title when" "place when" "cancel cancel" "notes notes"; column-gap: 16px; align-items: start; }
+.cal-ev { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "kicker kicker" "title when" "place when" "cancel cancel" "notes notes"; grid-template-rows: auto auto 1fr auto auto; column-gap: 16px; align-items: start; }
 .cal-ev .cal-ev-kicker { grid-area: kicker; margin-bottom: 10px; }
 .cal-ev .cal-ev-title { grid-area: title; align-self: start; }
 .cal-ev .cal-ev-when { grid-area: when; flex-direction: column; align-items: flex-end; gap: 4px; margin: 0; text-align: right; }
 .cal-ev .cal-ev-when b { font-size: 32px; }
 .cal-ev .cal-ev-when small { font-size: 13.5px; }
-.cal-ev .cal-ev-place { grid-area: place; align-self: end; width: auto; margin: 8px 0 0; padding: 0; border: 0; font-size: 14px; }
+.cal-ev .cal-ev-place { grid-area: place; align-self: start; width: auto; margin: 8px 0 0; padding: 0; border: 0; font-size: 14px; }
 .cal-ev .cal-ev-cancel { grid-area: cancel; margin-top: 10px; }
 .cal-ev .cal-ev-notes { grid-area: notes; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(91, 46, 145, .1); }
 

@@ -1,5 +1,5 @@
 // Settings page: lunch periods, and the background colour (remembered on this device).
-import { setSegmented, wireSegmented } from "./shared.js?v=37";
+import { setSegmented, wireSegmented } from "./shared.js?v=38";
 import { getPrefs, setPref, syncPrefs, hasChosenLunches } from "./lunch.js?v=1";
 
 const BACKGROUNDS = [
