@@ -9,7 +9,7 @@ importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
 // Bump CACHE_NAME whenever the precache list below changes, so the old
 // cache gets cleaned up on activate instead of accumulating stale entries.
-const CACHE_NAME = "msa-shell-v249";
+const CACHE_NAME = "msa-shell-v250";
 
 const PRECACHE_URLS = [
   "index.html",
@@ -19,22 +19,23 @@ const PRECACHE_URLS = [
   "calendar.html",
   "terms.html",
   "manifest.json",
-  "assets/css/app.css?v=214",
-  "assets/js/reader.js?v=53",
-  "assets/js/exec.js?v=59",
+  "assets/css/app.css?v=215",
+  "assets/js/reader.js?v=54",
+  "assets/js/exec.js?v=60",
   "assets/js/install.js?v=12",
-  "assets/js/notify.js?v=16",
-  "assets/js/settings.js?v=5",
+  "assets/js/notify.js?v=17",
+  "assets/js/settings.js?v=6",
   "assets/js/sw-register.js?v=3",
   "assets/js/icons.js?v=16",
-  "assets/js/recurrence.js?v=3",
+  "assets/js/recurrence.js?v=4",
   "assets/js/nav.js?v=1",
-  "assets/js/exec-repeat.js?v=3",
+  "assets/js/exec-repeat.js?v=4",
   "assets/js/exec-room.js?v=2",
-  "assets/js/datetime-picker.js?v=8",
-  "assets/js/calendar.js?v=46",
+  "assets/js/datetime-picker.js?v=9",
+  "assets/js/calendar.js?v=47",
   "assets/js/fx.js?v=4",
-  "assets/js/shared.js?v=36",
+  "assets/js/shared.js?v=37",
+  "assets/js/lunch.js?v=1",
   "assets/js/config.js",
   "assets/js/supabase-client.js",
   "assets/icons/logo.svg",

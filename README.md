@@ -27,6 +27,8 @@ A fast, phone-first web app. Install it to your home screen, get a push when som
 ## Features
 
 - **Updates feed**: a featured post up top, then everything else for the day. Announcements, prayers and socials each have their own look, with badges for *Important*, *Urgent* and *Pinned*.
+- **Lunch A / B**: readers pick their lunch (Wednesday separately) in Settings; a prayer posted for one lunch shows, and notifies, only that lunch.
+- **Flexible times**: a post needs a date but the time is optional.
 - **Calendar**: a clean month view with a dot-and-chip summary per day, a list view, swipe between months, and a "Next up" hint on empty days.
 - **Room numbers**: locations are shown as rooms, with the building worked out from the room (2105 is in Building 2; a room starting with A and a number, like A101, is in Building A; North Creek has Buildings 1, 2, 3 and A).
 - **Install and push**: works offline as a PWA, and sends a push notification when a post goes up or is cancelled.
@@ -120,7 +122,7 @@ Purple (`#5b2e91`) on a very light lilac page, frosted-glass surfaces, and Islam
 
 ## Privacy
 
-The app collects no personal data from readers. Feedback is anonymous. See the [Privacy Policy](privacy.html) and [Terms of Use](terms.html).
+The app collects no personal data from readers. A lunch choice is saved under a random ID that is not linked to a name or account. Feedback is anonymous. See the [Privacy Policy](privacy.html) and [Terms of Use](terms.html).
 
 ## License
 

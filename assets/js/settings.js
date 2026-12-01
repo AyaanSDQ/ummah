@@ -1,4 +1,7 @@
-// Settings page: background colour (remembered on this device).
+// Settings page: lunch periods, and the background colour (remembered on this device).
+import { setSegmented, wireSegmented } from "./shared.js?v=37";
+import { getPrefs, setPref, syncPrefs, hasChosenLunches } from "./lunch.js?v=1";
+
 const BACKGROUNDS = [
   { id: "lavender", label: "Lavender", color: "#6b3fa8" },
   { id: "sky", label: "Sky", color: "#3b82c4" },
@@ -28,4 +31,24 @@ if (box) {
   box.innerHTML = BACKGROUNDS.map((b) => `<button type="button" role="radio" class="swatch" data-id="${b.id}" aria-label="${b.label}" aria-checked="false"><i style="--sw:${b.color};background:${b.color}"></i><span>${b.label}</span></button>`).join("");
   box.addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (b && b.getAttribute("aria-checked") !== "true") choose(b.dataset.id); });
   apply(get());
+}
+
+// ── Lunch periods (the public app only) ──
+const lunchBox = document.getElementById("lunch-settings");
+if (lunchBox) {
+  const hint = document.getElementById("lunch-hint");
+  const intro = hint.textContent;
+  const groups = [...lunchBox.querySelectorAll("[data-lunch]")];
+  const show = () => groups.forEach((g) => setSegmented(g, getPrefs()[g.dataset.lunch]));
+
+  groups.forEach((g) => wireSegmented(g, async (value) => {
+    const saved = await setPref(g.dataset.lunch, value);
+    if (!saved) hint.textContent = "Saved on this device. It will be backed up when the connection allows.";
+    else hint.textContent = hasChosenLunches() ? "Saved." : "Saved. Choose your other lunch too.";
+  }));
+  document.addEventListener("lunchchange", show);
+  // Leaving Settings puts the explanation back.
+  document.addEventListener("panelshow", (e) => { if (e.detail.name !== "settings") hint.textContent = intro; });
+  show();
+  syncPrefs();
 }

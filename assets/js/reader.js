@@ -3,7 +3,10 @@ import { icon } from "./icons.js?v=16";
 import {
   TYPE_META,
   escapeHtml,
-  formatTime,
+  timeText,
+  isDateOnly,
+  sortTime,
+  hasPassed,
   formatEventDate,
   formatDateHeading,
   localDateKey,
@@ -20,8 +23,9 @@ import {
   keepPlace,
   revealNew,
   swapCard,
-} from "./shared.js?v=36";
-import { expandSeries, nextActive, describeRule, parseKey, addDays, startOfDay } from "./recurrence.js?v=3";
+} from "./shared.js?v=37";
+import { expandSeries, nextActive, describeRule, parseKey, addDays, startOfDay } from "./recurrence.js?v=4";
+import { isVisible, lunchTagHtml, hasChosenLunches } from "./lunch.js?v=1";
 
 const PAGE_SIZE = 20;
 const heroEl = document.getElementById("hero");
@@ -45,6 +49,7 @@ const pageEl = document.getElementById("page");
 let timedOffset = 0;
 let untimedOffset = 0;
 let historyCount = 0; // history cards currently on screen
+let historyRows = []; // every history row loaded so far, including ones for the other lunch
 let historyDone = false;
 
 // Today's active-post set, kept live so Realtime events can recompute the
@@ -103,6 +108,15 @@ async function init() {
   wireStayCurrent();
 
   loadMoreBtn.addEventListener("click", handleLoadMore);
+  // A different lunch picked in Settings: show and hide prayers at once, from what is already loaded.
+  document.addEventListener("lunchchange", () => {
+    const now = new Date();
+    applySeries(now);
+    renderToday(now);
+    renderHistoryBatch(historyRows);
+    updateLoadMoreVisibility();
+    syncEmptyState();
+  });
 
   maybeScrollToAnchor();
 }
@@ -151,10 +165,10 @@ async function fetchCancelled() {
 // Cancellations still ahead come first (soonest first), then past ones (most
 // recent first).
 function sortCancelled(rows) {
-  const now = Date.now();
-  const t = (r) => new Date(effectiveTime(r)).getTime();
-  const ahead = rows.filter((r) => t(r) >= now).sort((a, b) => t(a) - t(b));
-  const past = rows.filter((r) => t(r) < now).sort((a, b) => t(b) - t(a));
+  const now = new Date();
+  const t = sortTime;
+  const ahead = rows.filter((r) => !hasPassed(r, now)).sort((a, b) => t(a) - t(b));
+  const past = rows.filter((r) => hasPassed(r, now)).sort((a, b) => t(b) - t(a));
   return [...ahead, ...past];
 }
 
@@ -184,9 +198,10 @@ function seriesBuckets(now) {
   for (const row of seriesRows) {
     const rule = row.recurrence;
     if (!rule || row.status === "deleted") continue;
-    for (const o of expandSeries(row, parseKey(rule.start), addDays(today, 180))) if (o.status === "cancelled") out.cancelled.push(o);
-    const todays = expandSeries(row, today, today).find((o) => o.status === "active");
-    const next = nextActive(row, addDays(today, 1));
+    for (const o of expandSeries(row, parseKey(rule.start), addDays(today, 180))) if (o.status === "cancelled" && isVisible(o)) out.cancelled.push(o);
+    // Today's date and the next one this reader can see (a lunch-only prayer may skip some days).
+    const todays = expandSeries(row, today, today).find((o) => o.status === "active" && isVisible(o));
+    const next = nextActive(row, addDays(today, 1), { where: isVisible });
     if (row.pinned) {
       const featured = todays || next;
       if (featured) out.pinned.push(featured);
@@ -273,7 +288,7 @@ async function fetchHistoryPage(now) {
 
   // Pinned and cancelled posts live at the top; they are skipped here but still
   // counted in the offsets above, so paging stays stable.
-  return [...page.filter((r) => !r.pinned && r.status !== "cancelled" && !r.recurrence), ...past].sort((a, b) => new Date(effectiveTime(b)) - new Date(effectiveTime(a)) || tiebreak(a, b));
+  return [...page.filter((r) => !r.pinned && r.status !== "cancelled" && !r.recurrence), ...past].sort((a, b) => sortTime(b) - sortTime(a) || tiebreak(a, b));
 }
 
 async function handleLoadMore() {
@@ -308,11 +323,15 @@ function pickHero(todayRows, now, anyType = false) {
   const eligible = todayRows.filter((r) => r.status === "active" && (anyType || HERO_TYPES.has(r.type)));
   if (eligible.length === 0) return null;
 
-  const withTime = eligible.filter((r) => r.event_time);
+  const withTime = eligible.filter((r) => r.event_time && !isDateOnly(r));
   const upcoming = withTime
     .filter((r) => new Date(r.event_time) >= now)
     .sort((a, b) => new Date(a.event_time) - new Date(b.event_time) || tiebreak(a, b));
   if (upcoming.length) return upcoming[0];
+
+  // A prayer today with no set time is still to come, so it beats one that already happened.
+  const anyTime = eligible.filter(isDateOnly).sort(tiebreak);
+  if (anyTime.length) return anyTime[0];
 
   const past = withTime.sort((a, b) => new Date(b.event_time) - new Date(a.event_time) || tiebreak(a, b));
   if (past.length) return past[0];
@@ -332,25 +351,36 @@ function renderToday(now) {
   // The soonest post of any type only steps in when nothing else would be a hero
   // card (no pinned, no cancelled, no prayer post), so there is always
   // at least one when anything is happening today.
-  let hero = pickHero(todayRows, now);
-  if (!hero && pinnedRows.length === 0 && cancelledRows.length === 0) hero = pickHero(todayRows, now, true);
-  const rest = todayRows
+  // Only what this reader's lunch allows is drawn; the sets themselves keep everything.
+  const today = todayRows.filter(isVisible);
+  const pinned = pinnedRows.filter(isVisible);
+  const cancelled = cancelledRows.filter(isVisible);
+  let hero = pickHero(today, now);
+  if (!hero && pinned.length === 0 && cancelled.length === 0) hero = pickHero(today, now, true);
+  const rest = today
     .filter((r) => r !== hero)
-    .sort((a, b) => new Date(effectiveTime(a)) - new Date(effectiveTime(b)) || tiebreak(a, b));
+    .sort((a, b) => sortTime(a) - sortTime(b) || tiebreak(a, b));
 
   heroEl.innerHTML =
-    sortCancelled(cancelledRows).map(cancelHeroHtml).join("") +
-    sortPinned(pinnedRows).map(heroCardHtml).join("") +
+    sortCancelled(cancelled).map(cancelHeroHtml).join("") +
+    sortPinned(pinned).map(heroCardHtml).join("") +
     (hero ? heroCardHtml(hero) : "");
   todayCountEl.textContent = String(rest.length);
   todayEl.innerHTML = rest.map((r) => listCardHtml(r)).join("");
   todaySection.hidden = rest.length === 0;
 
-  const upcoming = [...upcomingRows].sort((a, b) => new Date(a.event_time) - new Date(b.event_time) || tiebreak(a, b));
+  const upcoming = upcomingRows.filter(isVisible).sort((a, b) => sortTime(a) - sortTime(b) || tiebreak(a, b));
   upcomingCountEl.textContent = String(upcoming.length);
   upcomingEl.innerHTML = upcoming.map((r) => listCardHtml(r)).join("");
   upcomingSection.hidden = upcoming.length === 0;
+  syncLunchNudge();
   syncEmptyState();
+}
+
+// Until both lunches are chosen, say so at the top: lunch-only prayers stay hidden until then.
+function syncLunchNudge() {
+  const nudge = document.getElementById("lunch-nudge"); // only on the public page
+  if (nudge) nudge.hidden = hasChosenLunches();
 }
 
 // Never two empty states at once, and a section with nothing in it is hidden.
@@ -366,15 +396,20 @@ function syncEmptyState() {
       heroEl.innerHTML = emptyCardHtml("today", "Nothing new today", "You're all caught up. See what's coming up on the calendar.", { compact: true, cta: { href: "index.html#calendar", panel: "calendar", label: "Open the calendar" } });
     }
   }
-  historySection.hidden = historyCount === 0;
+  hideEmptyHistory();
 }
 
-function renderHistoryBatch(rows, { append = false } = {}) {
+// With older pages still to load, the section stays so "Load more" can be reached even when
+// everything loaded so far was for the other lunch.
+function hideEmptyHistory() {
+  historySection.hidden = historyCount === 0 && historyDone;
+}
+
+function renderHistoryBatch(batch, { append = false } = {}) {
+  historyRows = append ? historyRows.concat(batch) : batch;
   if (!append) { historyEl.innerHTML = ""; historyCount = 0; delete historyEl.dataset.lastGroupKey; }
-  if (rows.length === 0) {
-    historySection.hidden = historyCount === 0;
-    return;
-  }
+  const rows = batch.filter(isVisible);
+  if (rows.length === 0) return hideEmptyHistory();
   historyCount += rows.length;
   historySection.hidden = false;
 
@@ -404,7 +439,7 @@ function renderHistoryBatch(rows, { append = false } = {}) {
 
 function heroCardHtml(update) {
   const meta = TYPE_META[update.type];
-  const upcoming = update.event_time && new Date(update.event_time) > new Date();
+  const upcoming = update.event_time && !hasPassed(update);
   const status = !badgesHtml(update) && upcoming ? `<span class="badge badge-soon">Up next</span>` : "";
   const badges = `<div class="hero-badges">${badgesHtml(update)}${status}</div>`;
   const media = `<div class="hero-media is-pattern" data-type="${update.type}"><span class="hero-media-icon">${icon(meta.iconId, { size: 24 })}</span>${badges}</div>`;
@@ -412,7 +447,7 @@ function heroCardHtml(update) {
   <article class="hero-card hero-v2" style="--c:var(--type-${update.type}-hero)" data-update-id="${update.id}">
     ${media}
     <div class="hero-body">
-      <div class="hero-eyebrow"><span class="hero-type"><i></i>${meta.label}</span>${recMark(update)}</div>
+      <div class="hero-eyebrow"><span class="hero-type"><i></i>${meta.label}</span>${lunchTagHtml(update)}${recMark(update)}</div>
       <h2 class="hero-title">${escapeHtml(update.title)}</h2>
       ${chipsHtml(update)}
       ${update.body ? `<p class="hero-notes">${escapeHtml(update.body)}</p>` : ""}
@@ -436,7 +471,7 @@ function cancelHeroHtml(update) {
     ${tape}
     ${media}
     <div class="hero-body">
-      <div class="hero-eyebrow"><span class="hero-type"><i></i>${meta.label}</span>${recMark(update)}</div>
+      <div class="hero-eyebrow"><span class="hero-type"><i></i>${meta.label}</span>${lunchTagHtml(update)}${recMark(update)}</div>
       <h2 class="hero-title">${escapeHtml(update.title)}</h2>
       ${chipsHtml(update)}
       ${update.body ? `<p class="hero-notes">${escapeHtml(update.body)}</p>` : ""}
@@ -455,7 +490,8 @@ function chipsHtml(update) {
     const rel = formatEventDate(update.event_time);
     const label = rel === "Today" || rel === "Tomorrow" ? `${rel}, ${date.replace(/^\w+, /, "")}` : date;
     chips.push(`<span class="chip">${icon("i-calendar", { size: 15 })}${escapeHtml(label)}</span>`);
-    chips.push(`<span class="chip">${icon("i-clock", { size: 15 })}${formatTime(update.event_time)}</span>`);
+    const time = timeText(update);
+    if (time) chips.push(`<span class="chip">${icon("i-clock", { size: 15 })}${time}</span>`);
   } else if (update.created_at) {
     const posted = new Date(update.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
     chips.push(`<span class="chip chip-posted">${icon("i-calendar", { size: 15 })}Posted ${escapeHtml(posted)}</span>`);
@@ -472,12 +508,13 @@ function listCardHtml(update) {
     ? dateTileHtml(update.event_time, update.type)
     : `<div class="list-icon" style="color:var(--type-${update.type}-icon)">${icon(meta.iconId, { size: 22 })}</div>`;
   const badges = badgesHtml(update);
+  const line = metaLine(update, { skipDate: event });
   const body = `
     ${lead}
     <div class="list-body">
-      <div class="list-kicker" style="--c:var(--type-${update.type}-hero)"><span class="type-pill"><i></i>${meta.label}</span>${recMark(update)}${badges ? `<span class="kicker-badges">${badges}</span>` : ""}</div>
+      <div class="list-kicker" style="--c:var(--type-${update.type}-hero)"><span class="type-pill"><i></i>${meta.label}</span>${lunchTagHtml(update)}${recMark(update)}${badges ? `<span class="kicker-badges">${badges}</span>` : ""}</div>
       <div class="list-title">${escapeHtml(update.title)}</div>
-      <div class="list-meta">${metaLine(update, { skipDate: event })}</div>
+      ${line ? `<div class="list-meta">${line}</div>` : ""}
       ${update.body ? `<p class="list-notes">${escapeHtml(update.body)}</p>` : ""}
       <div class="list-updated" data-updated-at="${update.created_at}">
         <span class="updated-text">${formatRelative(update.created_at)}</span>
@@ -513,12 +550,14 @@ function metaLine(update, { skipDate = false } = {}) {
   const parts = [];
   if (update.event_time) {
     if (!skipDate) parts.push(formatEventDate(update.event_time));
-    parts.push(formatTime(update.event_time));
+    if (timeText(update)) parts.push(timeText(update));
   }
   else if (update.created_at) {
     parts.push(`Posted ${new Date(update.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`);
   }
   if (update.location) parts.push(escapeHtml(roomLabel(update.location)));
+  const lunch = lunchTagHtml(update);
+  if (lunch && !skipDate) parts.push(lunch); // history rows have no label row of their own
   return parts.join(" · ");
 }
 
@@ -577,10 +616,29 @@ function handleRealtimeEvent(payload) {
   const row = payload.new;
   if (!row || row.type === "exec_meeting") return; // RLS already blocks this for anon; defensive only
   if (row.recurrence || seriesRows.some((s) => s.id === row.id)) return handleSeriesEvent(row);
+  if (row.status !== "deleted" && !isVisible(row)) return handleOtherLunch(row);
   if (row.status === "deleted") handleDeleted(row.id);
   else if (row.status === "cancelled") handleCancelled(row);
   else if (row.pinned) handlePinned(row);
   else if (row.status === "active") handleActiveArrival(row);
+}
+
+// A new or changed post for the other lunch: take any card of it off the page, and keep the
+// row so it appears straight away if the reader switches lunch.
+function handleOtherLunch(row) {
+  const now = new Date();
+  const wasLoaded = historyRows.some((r) => r.id === row.id);
+  removeFromSets(row.id);
+  removeHistoryCard(row.id);
+  if (row.status === "cancelled") cancelledRows.push(row);
+  else if (row.pinned) pinnedRows.push(row);
+  else {
+    const bucket = bucketOf(row, now);
+    if (bucket !== "history") (bucket === "today" ? todayRows : upcomingRows).push(row);
+    // an older post that wasn't loaded yet arrives with its page of "Earlier" instead
+    else if (wasLoaded) historyRows = [row, ...historyRows].sort((a, b) => sortTime(b) - sortTime(a));
+  }
+  showTopChange(now);
 }
 
 // A repeating post was created, edited (a cancelled date, a new rule) or deleted:
@@ -614,6 +672,7 @@ function removeFromSets(id) {
 // A post that was in the Earlier list has just been pinned or cancelled: take its card (and
 // its date heading, if it was the only one that day) out of that list.
 function removeHistoryCard(id) {
+  historyRows = historyRows.filter((r) => r.id !== id);
   const el = historyEl.querySelector(`[data-update-id="${id}"]`);
   if (!el) return;
   const group = el.closest(".hist-group");
@@ -700,7 +759,10 @@ function handleActiveArrival(row) {
       return;
     }
     const el = document.querySelector(`[data-update-id="${row.id}"]`);
+    const known = historyRows.some((r) => r.id === row.id);
+    historyRows = historyRows.map((r) => (r.id === row.id ? row : r));
     if (el && historyEl.contains(el)) swapCard(el, histCardHtml(row));
+    else if (known) renderHistoryBatch(historyRows); // it was hidden (other lunch) and is now for this one
     return;
   }
 
@@ -710,6 +772,7 @@ function handleActiveArrival(row) {
 }
 
 function handleDeleted(id) {
+  historyRows = historyRows.filter((r) => r.id !== id);
   const el = document.querySelector(`[data-update-id="${id}"]`);
   const inSets = [todayRows, upcomingRows, pinnedRows, cancelledRows].some((list) => list.some((r) => r.id === id));
 

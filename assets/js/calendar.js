@@ -1,7 +1,8 @@
 import { supabase } from "./supabase-client.js";
 import { icon } from "./icons.js?v=16";
-import { TYPE_META, escapeHtml, formatTime, roomLabel, buildingFor, emptyCardHtml, animateRemove } from "./shared.js?v=36";
-import { expandSeries, describeRule } from "./recurrence.js?v=3";
+import { TYPE_META, escapeHtml, timeText, sortTime, roomLabel, buildingFor, emptyCardHtml, animateRemove } from "./shared.js?v=37";
+import { expandSeries, describeRule } from "./recurrence.js?v=4";
+import { isVisible, lunchTagHtml } from "./lunch.js?v=1";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
@@ -58,6 +59,8 @@ function refresh() {
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
 window.addEventListener("pageshow", (e) => { if (e.persisted) refresh(); });
 window.addEventListener("online", refresh);
+// A different lunch picked in Settings: redraw with the prayers that now apply.
+document.addEventListener("lunchchange", () => { if (started) render(); });
 
 async function init() {
   render();
@@ -124,7 +127,7 @@ function monthOccurrences() {
 
 function eventsByDay() {
   const map = new Map();
-  const all = [...(cache.get(monthKey(viewYear, viewMonth)) || []), ...monthOccurrences()].sort((a, b) => new Date(a.event_time) - new Date(b.event_time));
+  const all = [...(cache.get(monthKey(viewYear, viewMonth)) || []), ...monthOccurrences()].filter(isVisible).sort((a, b) => sortTime(a) - sortTime(b));
   for (const u of all) {
     const k = dayKey(new Date(u.event_time));
     if (!map.has(k)) map.set(k, []);
@@ -194,7 +197,7 @@ function monthHtml(byDay) {
     const lead = events.find((u) => u.status !== "cancelled") || events[0];
     const tint = lead ? ` style="--tint:var(--type-${lead.type}-hero)"` : "";
     const cls = ["cal-day", sameDay(date, today) ? "today" : "", sameDay(date, selected) ? "selected" : "", events.length ? "has" : ""].filter(Boolean).join(" ");
-    const label = `${MONTHS[viewMonth]} ${day}` + (events.length ? `, ${events.map((u) => `${u.title} at ${formatTime(u.event_time)}`).join("; ")}` : ", no events");
+    const label = `${MONTHS[viewMonth]} ${day}` + (events.length ? `, ${events.map((u) => (timeText(u) ? `${u.title} at ${timeText(u)}` : u.title)).join("; ")}` : ", no events");
     cells.push(`<button type="button" class="${cls}"${tint} data-day="${day}" aria-label="${escapeHtml(label)}" ${sameDay(date, selected) ? 'aria-pressed="true"' : ""}><span class="cal-num">${day}</span>${barsHtml(events)}</button>`);
   }
   while (cells.length % 7 !== 0) cells.push(pad); // whole weeks only: no empty trailing row
@@ -286,7 +289,7 @@ function nextEventHint(byDay) {
   }
   if (!best) return "";
   const first = best.list[0];
-  const when = `${new Date(best.y, best.m, best.d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · ${formatTime(first.event_time)}`;
+  const when = [new Date(best.y, best.m, best.d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }), timeText(first)].filter(Boolean).join(" · ");
   return `<button type="button" class="cal-next-hint" data-goto-day="${best.d}">
     <span class="cal-next-text"><small>Next up</small><b>${escapeHtml(first.title)}</b><span class="cal-next-when">${escapeHtml(when)}</span></span>
     ${icon("i-chev", { size: 18 })}
@@ -297,10 +300,12 @@ function eventCard(u) {
   const meta = TYPE_META[u.type];
   if (!meta) return "";
   const cancelled = u.status === "cancelled";
+  const date = escapeHtml(new Date(u.event_time).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }));
+  const time = escapeHtml(timeText(u));
   return `<article class="cal-ev${cancelled ? " is-cancelled" : ""}" style="--c:var(--type-${u.type}-hero)" data-update-id="${u.id}">
-    <div class="cal-ev-kicker"><span class="type-pill"><i></i>${meta.label}</span>${u.is_occurrence ? `<span class="rec-mark" title="${escapeHtml(describeRule(u.recurrence))}">${icon("i-repeat", { size: 12 })}${escapeHtml(describeRule(u.recurrence).split(" · ")[0])}</span>` : ""}</div>
+    <div class="cal-ev-kicker"><span class="type-pill"><i></i>${meta.label}</span>${lunchTagHtml(u)}${u.is_occurrence ? `<span class="rec-mark" title="${escapeHtml(describeRule(u.recurrence))}">${icon("i-repeat", { size: 12 })}${escapeHtml(describeRule(u.recurrence).split(" · ")[0])}</span>` : ""}</div>
     <h3 class="cal-ev-title">${escapeHtml(u.title)}</h3>
-    <div class="cal-ev-when"><b>${escapeHtml(formatTime(u.event_time))}</b><small>${escapeHtml(new Date(u.event_time).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }))}</small></div>
+    <div class="cal-ev-when${time ? "" : " is-date"}">${time ? `<b>${time}</b><small>${date}</small>` : `<b>${date}</b>`}</div>
     ${cancelled ? `<div class="cal-ev-cancel">Cancelled${u.cancel_reason ? `: ${escapeHtml(u.cancel_reason)}` : ""}</div>` : ""}
     ${u.location ? `<div class="cal-ev-place">${icon("i-pin", { size: 15 })}<span>${escapeHtml(u.location)}${buildingFor(u.location) ? `<small>Building ${buildingFor(u.location)}</small>` : ""}</span></div>` : ""}
     ${u.body ? `<p class="cal-ev-notes">${escapeHtml(u.body)}</p>` : ""}

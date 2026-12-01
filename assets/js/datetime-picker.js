@@ -37,7 +37,8 @@ function enhance(input) {
   if (input.dataset.dtp) return;
   input.dataset.dtp = "1";
 
-  const mode = input.type; // "datetime-local" | "date" | "time"
+  // Read from the attribute: a browser without its own date field reports these as "text".
+  const mode = input.getAttribute("type"); // "datetime-local" | "date" | "time"
   const hasDate = mode !== "time";
   const hasTime = mode !== "date";
   const required = input.required;

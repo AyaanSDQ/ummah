@@ -2,12 +2,13 @@ import { supabase } from "./supabase-client.js";
 import { icon } from "./icons.js?v=16";
 import {
   describeRule, describeEnds, expandSeries, nextActive, effectiveFields, endBefore, withChange, firstOccurrence,
-  isFirstOccurrence, overrideCount, parseKey, addDays, startOfDay,
-} from "./recurrence.js?v=3";
-import { setupRepeat } from "./exec-repeat.js?v=3";
-import { enhancePickers } from "./datetime-picker.js?v=8";
+  isFirstOccurrence, overrideCount, parseKey, addDays, startOfDay, occurrenceTime,
+} from "./recurrence.js?v=4";
+import { setupRepeat } from "./exec-repeat.js?v=4";
+import { enhancePickers } from "./datetime-picker.js?v=9";
 import { setupRooms, setRoom } from "./exec-room.js?v=2";
-import { TYPE_META, escapeHtml, formatTime, formatDateHeading, formatEventDate, localDateKey, roomLabel, cancelledBanner, animateRemove, keepPlace, playEnter, revealNew, swapCard } from "./shared.js?v=36";
+import { TYPE_META, escapeHtml, formatTime, formatDateHeading, formatEventDate, localDateKey, roomLabel, cancelledBanner, animateRemove, keepPlace, playEnter, revealNew, swapCard, timeText, hasPassed, setSegmented, wireSegmented } from "./shared.js?v=37";
+import { LUNCH_LABEL, lunchDayKey, lunchTagHtml } from "./lunch.js?v=1";
 
 const loginView = document.getElementById("login-view");
 const appView = document.getElementById("app-view");
@@ -25,7 +26,10 @@ const formError = document.getElementById("form-error");
 const discardBtn = document.getElementById("discard-btn");
 const execNav = document.getElementById("exec-nav");
 const submitBtn = postForm.querySelector('button[type="submit"]');
-const timeHint = document.getElementById("time-hint");
+const dateHint = document.getElementById("date-hint");
+const audienceField = document.getElementById("audience-field");
+const audienceChoice = document.getElementById("audience-choice");
+const audienceHelp = document.getElementById("audience-help");
 
 const listView = document.getElementById("list-view");
 const listEl = document.getElementById("events-list");
@@ -56,6 +60,7 @@ const cancelScope = document.getElementById("cancel-scope");
 const detailHint = document.getElementById("detail-hint");
 
 let selectedType = "prayer";
+let selectedAudience = "everyone"; // prayers only: "everyone" | "a" | "b"
 let currentUserId = null;
 let currentDetailUpdate = null;
 let execChannel = null;
@@ -127,7 +132,7 @@ async function renderForSession(session) {
   // The View section is the public Updates page; it starts loading now so it is ready when opened.
   if (!readerLoaded) {
     readerLoaded = true;
-    import("./reader.js?v=53").catch((err) => console.error("Failed to load the preview", err));
+    import("./reader.js?v=54").catch((err) => console.error("Failed to load the preview", err));
   }
 }
 
@@ -353,7 +358,7 @@ function execCardHtml(update) {
     ${pinned}
     <div class="list-icon" style="color:var(--type-${update.type}-icon)">${icon(meta.iconId, { size: 22 })}</div>
     <div class="list-body">
-      <div class="list-kicker" style="--c:var(--type-${update.type}-hero)"><span class="type-pill"><i></i>${meta.label}</span></div>
+      <div class="list-kicker" style="--c:var(--type-${update.type}-hero)"><span class="type-pill"><i></i>${meta.label}</span>${lunchTagHtml(update)}</div>
       <div class="list-title">${escapeHtml(update.title)}</div>
       <div class="list-meta">${execMetaLine(update)}</div>
     </div>
@@ -373,14 +378,14 @@ function seriesCardHtml(update, meta) {
   const pinned = update.pinned ? `<span class="pin-badge" title="Pinned" aria-label="Pinned">${icon("i-pushpin", { size: 14 })}</span>` : "";
   // The rule itself ("Weekly · Wed") lives in the edit view; the card only says when it happens next.
   const next = nextUpcoming(update);
-  const when = next ? seriesWhen(next.event_time) : "Ended";
+  const when = next ? seriesWhen(next) : "Ended";
   const changes = overrideCount(update);
   const meta2 = [when, changes ? `${changes} ${changes === 1 ? "change" : "changes"}` : ""].filter(Boolean).join(" · ");
   return `<div class="list-card exec-item is-series" style="--c:var(--type-${update.type}-hero)" data-update-id="${update.id}">
     ${pinned}
     <div class="list-icon" style="color:var(--type-${update.type}-icon)">${icon(meta.iconId, { size: 22 })}</div>
     <div class="list-body">
-      <div class="list-kicker" style="--c:var(--type-${update.type}-hero)"><span class="type-pill"><i></i>${meta.label}</span></div>
+      <div class="list-kicker" style="--c:var(--type-${update.type}-hero)"><span class="type-pill"><i></i>${meta.label}</span>${lunchTagHtml(update)}</div>
       <div class="list-title">${escapeHtml(update.title)}</div>
       <div class="list-meta"><span>${escapeHtml(meta2)}</span><span class="rec-mark">${icon("i-repeat", { size: 13 })}Repeats</span></div>
     </div>
@@ -388,49 +393,90 @@ function seriesCardHtml(update, meta) {
   </div>`;
 }
 
-// First active occurrence that has not started yet (an earlier one today is already stale).
+// First active occurrence that has not started yet (an earlier one today is already stale;
+// one with no set time stays current until the day is over).
 function nextUpcoming(row) {
-  const now = Date.now();
-  const from = startOfDay(new Date());
-  return expandSeries(row, from, addDays(from, 400)).find((o) => o.status === "active" && new Date(o.event_time).getTime() >= now) || null;
+  const now = new Date();
+  return nextActive(row, startOfDay(now), { where: (o) => !hasPassed(o, now) });
 }
 
-// "Today · 1:00 PM", "Wed · 1:00 PM", or "Wed, Nov 25 · 1:00 PM" when it is more than a week out.
-function seriesWhen(ts) {
-  const d = new Date(ts);
+// "Today · 1:00 PM", "Wed · 1:00 PM", or "Wed, Nov 25 · 1:00 PM" when it is more than a week out
+// (just the day when there is no set time).
+function seriesWhen(occurrence) {
+  const d = new Date(occurrence.event_time);
   const days = Math.round((startOfDay(d) - startOfDay(new Date())) / 86400000);
   const day = days === 0
     ? "Today"
     : d.toLocaleDateString(undefined, days < 7 ? { weekday: "short" } : { weekday: "short", month: "short", day: "numeric" });
-  return `${day} · ${formatTime(ts)}`;
+  return [day, timeText(occurrence)].filter(Boolean).join(" · ");
 }
 
 function execMetaLine(update) {
   const isToday = !!update.event_time && localDateKey(update.event_time) === localDateKey(new Date());
   return update.event_time
-    ? `${isToday ? "Today" : formatDateHeading(new Date(update.event_time))} ${formatTime(update.event_time)}`
+    ? [isToday ? "Today" : formatDateHeading(new Date(update.event_time)), timeText(update)].filter(Boolean).join(" ")
     : formatDateHeading(new Date(update.created_at));
 }
 
 // ── New post form ────────────────────────────────────────────────────────
 
-// Prayer and Social posts need a time; announcements don't.
-// Until a required time is set the submit button is faded out and reads
-// "Set time"; once set (or for announcements) it's the normal "Post update".
+// Prayer and Social posts need a date; announcements don't. A time is always optional, but a
+// time without a date means nothing. Until then the submit button is faded out and reads
+// "Set date".
+function needsDate() {
+  return selectedType !== "announcement" || !!postForm.event_clock.value;
+}
+
 function syncSubmitState() {
-  const needsTime = selectedType !== "announcement";
-  const blocked = needsTime && !postForm.event_time.value;
+  const blocked = needsDate() && !postForm.event_date.value;
   submitBtn.disabled = blocked;
-  submitBtn.textContent = blocked ? "Set time" : "Post update";
-  timeHint.textContent = needsTime ? "(required)" : "(optional)";
+  submitBtn.textContent = blocked ? "Set date" : "Post update";
+  dateHint.textContent = needsDate() ? "(required)" : "(optional)";
+  syncAudience();
+}
+
+// Prayers can be limited to one lunch. Lunch periods only exist Monday to Friday, so for a
+// single weekend date the choice stays on Everyone.
+function syncAudience() {
+  const prayer = selectedType === "prayer";
+  audienceField.hidden = !prayer;
+  if (!prayer) return;
+  const date = postForm.event_date.value;
+  const repeating = postForm.repeat.value !== "none";
+  const weekend = !!date && !repeating && !lunchDayKey(parseKey(date));
+  audienceChoice.querySelectorAll('[data-value="a"], [data-value="b"]').forEach((b) => { b.disabled = weekend; });
+  if (weekend) selectedAudience = "everyone";
+  setSegmented(audienceChoice, selectedAudience);
+
+  if (weekend) audienceHelp.textContent = "Lunch periods are Monday to Friday, so a weekend prayer is for everyone.";
+  else if (selectedAudience === "everyone") audienceHelp.textContent = "Everyone sees this prayer.";
+  else {
+    const label = LUNCH_LABEL[selectedAudience];
+    const dayKind = date && !repeating ? lunchDayKey(parseKey(date)) : null;
+    audienceHelp.textContent = dayKind === "wednesday"
+      ? `Only people in ${label} on Wednesdays will see it.`
+      : dayKind
+        ? `Only people in ${label} on Monday, Tuesday, Thursday and Friday will see it.`
+        : `Each date shows only to people in ${label} that day. Weekend dates show to everyone.`;
+  }
+}
+
+function resetAudience() {
+  selectedAudience = "everyone";
+  syncAudience();
 }
 
 function wireNewPostForm() {
   enhancePickers(document); // computers get the app's own date and time picker
   setupRooms(document); // the Room control: usual rooms plus an Other box
   repeatCtl = setupRepeat(postForm);
-  postForm.event_time.addEventListener("input", syncSubmitState);
-  postForm.event_time.addEventListener("change", syncSubmitState);
+  for (const field of [postForm.event_date, postForm.event_clock]) {
+    field.addEventListener("input", syncSubmitState);
+    field.addEventListener("change", syncSubmitState);
+  }
+  postForm.repeat.addEventListener("change", syncAudience);
+  wireSegmented(audienceChoice, (value) => { selectedAudience = value; syncAudience(); });
+  postForm.addEventListener("reset", () => setTimeout(() => { resetAudience(); syncSubmitState(); }, 0));
   syncSubmitState();
 
   newPostToggle.addEventListener("click", () => {
@@ -460,7 +506,8 @@ function wireNewPostForm() {
 
     const title = postForm.title.value.trim();
     const location = postForm.location.value.trim();
-    const timeValue = postForm.event_time.value;
+    const date = postForm.event_date.value;
+    const time = postForm.event_clock.value;
     const body = postForm.notes.value.trim();
 
     if (!title) {
@@ -469,8 +516,8 @@ function wireNewPostForm() {
       syncSubmitState();
       return;
     }
-    if (selectedType !== "announcement" && !timeValue) {
-      formError.textContent = "Set a time for this post.";
+    if (needsDate() && !date) {
+      formError.textContent = time ? "Pick a date for that time." : "Set a date for this post.";
       formError.hidden = false;
       syncSubmitState();
       return;
@@ -488,17 +535,18 @@ function wireNewPostForm() {
       type: selectedType,
       title,
       location: location || null,
-      event_time: timeValue ? new Date(timeValue).toISOString() : null,
+      event_time: date ? occurrenceTime(parseKey(date), time) : null,
       body: body || null,
       posted_by: currentUserId,
     };
     if (repeat.rule) {
       // The post's own time is the first date the rule actually produces.
-      const first = firstOccurrence(repeat.rule);
-      const [hh, mm] = repeat.rule.time.split(":").map(Number);
-      payload.event_time = new Date(first.getFullYear(), first.getMonth(), first.getDate(), hh, mm).toISOString();
+      payload.event_time = occurrenceTime(firstOccurrence(repeat.rule), repeat.rule.time);
       payload.recurrence = repeat.rule;
     }
+    // Only sent when used, so ordinary posts don't depend on the newest database columns.
+    if (date && !time) payload.date_only = true;
+    if (selectedType === "prayer" && selectedAudience !== "everyone") payload.lunch_audience = selectedAudience;
     // Optional presentation fields are only sent when used.
     const pinned = postForm.pinned.checked;
     if (pinned) payload.pinned = true;
@@ -509,7 +557,9 @@ function wireNewPostForm() {
 
     if (error) {
       console.error("Post failed", error);
-      formError.textContent = repeat.rule
+      formError.textContent = payload.date_only || payload.lunch_audience
+        ? "Couldn't post. Lunch choices and posts without a time need the latest database migration (lunch periods)."
+        : repeat.rule
         ? "Couldn't post the repeating post. Make sure the latest database migration (recurring posts) has been applied."
         : pinned
         ? "Couldn't post. If you used a pin, make sure the latest database migration has been applied."
@@ -521,6 +571,7 @@ function wireNewPostForm() {
     postForm.reset();
     repeatCtl.reset();
     selectedType = "prayer";
+    selectedAudience = "everyone";
     typeGrid.querySelectorAll(".type-option").forEach((b) => b.classList.toggle("selected", b.dataset.type === "prayer"));
     locationLabel.textContent = "Room";
     syncSubmitState();
@@ -751,7 +802,7 @@ function renderOccStrip(row) {
   occStrip.hidden = false;
   occStrip.innerHTML = `<div class="occ-label">Dates</div><div class="occ-chips">${
     list.length
-      ? list.map((o) => `<button type="button" class="occ-chip${o.occurrence_date === detailOccDate ? " selected" : ""}${o.status === "cancelled" ? " is-cancelled" : ""}${new Date(o.event_time) < new Date() ? " is-past" : ""}" data-occ="${o.occurrence_date}">${escapeHtml(shortDateLabel(o.occurrence_date))}</button>`).join("")
+      ? list.map((o) => `<button type="button" class="occ-chip${o.occurrence_date === detailOccDate ? " selected" : ""}${o.status === "cancelled" ? " is-cancelled" : ""}${hasPassed(o) ? " is-past" : ""}" data-occ="${o.occurrence_date}">${escapeHtml(shortDateLabel(o.occurrence_date))}</button>`).join("")
       : `<span class="form-hint">No dates left in this series.</span>`
   }</div>`;
 }
@@ -822,7 +873,6 @@ async function submitEdit() {
     body: editForm.body.value.trim() || null,
   };
   if (!next.title) { editError.textContent = "Title is required."; editError.hidden = false; return; }
-  if (!next.time) { editError.textContent = "Time is required."; editError.hidden = false; return; }
 
   const changed = {};
   for (const k of ["title", "location", "time", "body"]) if ((next[k] || null) !== (f[k] || null)) changed[k] = next[k];
@@ -838,13 +888,12 @@ async function submitEdit() {
     patch = { recurrence: withChange({ ...row.recurrence, changes }, date, changed), occurrence_overrides: overrides };
   } else {
     const { overrides, changes } = stripFields(row, keys, null);
-    const rule = { ...row.recurrence, changes, ...(changed.time ? { time: changed.time } : {}) };
+    const rule = { ...row.recurrence, changes, ...("time" in changed ? { time: changed.time } : {}) };
     patch = { recurrence: rule, occurrence_overrides: overrides };
     for (const k of ["title", "location", "body"]) if (k in changed) patch[k] = changed[k];
-    if (changed.time) {
-      const first = firstOccurrence(rule);
-      const [hh, mm] = rule.time.split(":").map(Number);
-      patch.event_time = new Date(first.getFullYear(), first.getMonth(), first.getDate(), hh, mm).toISOString();
+    if ("time" in changed) {
+      patch.event_time = occurrenceTime(firstOccurrence(rule), rule.time);
+      if (!rule.time || "date_only" in row) patch.date_only = !rule.time;
     }
   }
   if (await saveSeries(patch, "Couldn't save those changes. Try again.")) renderSeriesDetail();
@@ -938,7 +987,8 @@ function renderDetailCard(post) {
   const chips = [];
   if (update.event_time) {
     chips.push(`<span class="chip">${icon("i-calendar", { size: 14 })}${formatEventDate(update.event_time)}</span>`);
-    chips.push(`<span class="chip">${icon("i-clock", { size: 14 })}${formatTime(update.event_time)}</span>`);
+    const time = timeText(update);
+    if (time) chips.push(`<span class="chip">${icon("i-clock", { size: 14 })}${time}</span>`);
   }
   if (update.location) chips.push(`<span class="chip">${icon("i-pin", { size: 13 })}${escapeHtml(roomLabel(update.location))}</span>`);
   if (update.pinned) chips.push(`<span class="chip">${icon("i-pushpin", { size: 13 })}Pinned</span>`);
@@ -952,7 +1002,7 @@ function renderDetailCard(post) {
       <div class="hero-media is-pattern" data-type="${update.type}"><span class="hero-media-icon">${icon(meta.iconId, { size: 24 })}</span></div>
       <div class="hero-body">
         <div class="hero-eyebrow">
-          <span class="hero-type"><i></i>${meta.label}</span>
+          <span class="hero-type"><i></i>${meta.label}</span>${lunchTagHtml(update)}
           <span class="hero-status">${statusLabel}</span>
         </div>
         <h2 class="hero-title">${escapeHtml(update.title)}</h2>
