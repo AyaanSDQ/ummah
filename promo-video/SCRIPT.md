@@ -31,14 +31,6 @@ Each card stays on screen for 0.6 s (fades in and out) plus 0.33 s per word, whi
 
 About 63 words in total.
 
-**Left out on purpose, and what each costs**
-
-| Not in the video | Cost | If you want it back |
-|---|---|---|
-| "That's on us." after the problem line | Less ownership of the problem, a slightly colder tone | Add it for about 1 second |
-| "Turn on alerts if you want." | The video doesn't say alerts are optional | Swap "No more asking around." for "Alerts are optional." |
-| "Add it to your home screen." | The step is shown, not written. iPhone users need it for alerts to work. | It costs 2.6 s, so something else would have to go |
-
 ## 2. Sound mix notes
 
 - Use generic message, notification and shutter sounds, not the real iPhone or Instagram ones.
@@ -53,11 +45,11 @@ About 63 words in total.
 - **Background:** warm cream `#F8F4EE` with soft blurred glows, peach `#F7CFB4` top-left and lavender `#BEA8EE` bottom-right, drifting very slowly. One idea per screen, centred, with lots of empty space.
 - **Colours:** brand purple `#5B2E91`, ink `#17141C` for headlines, grey `#6B6573` for supporting text.
 - **Type:** Inter. Headlines heavy (800), tightly set, two stacked lines at most. Sentence case.
-- **Motion:** see section 3b.
+- **Motion:** see section 4.
 - **Logo:** `assets/icons/icon-512.png` (a purple rounded tile with a white crescent and star). Don't redraw it.
 - **Avoid:** neon, lens flares, stock people, mosque or prayer imagery, fast cuts, shaky camera, cartoon styles, wipes that cut through letters, oversized highlights, empty or loading screens.
 
-## 3b. Animation style
+## 4. Animation style
 
 In priority order:
 
@@ -70,55 +62,3 @@ In priority order:
 7. **Logo.** The tile fades in and settles with no bounce. The wordmark wipes in only after the tile has stopped. The end card repeats the same reveal, shorter.
 8. **Opening.** The first frame already shows the question. No blank or teaser frames before it.
 9. **End card.** Text fades up, then everything holds perfectly still for the last 3.3 s.
-
-## 4. Claims checklist
-
-| Line | Basis | Status |
-|---|---|---|
-| "Our updates were hard to follow" | The spec: updates were scattered across Instagram, StudentSquare and email, and changes didn't reach students in time | OK |
-| "You text friends. You dig through StudentSquare and Instagram." | The first part is the team's own observation of friends. The other two are where the MSA posts. | OK, a generalisation |
-| "See where and when prayer is" | The Today card shows room, building and time | OK |
-| "You'll see it instantly" | New and changed posts appear live while the app is open (`reader.js`, `calendar.js`) | OK for the app. Push alerts only reach people who turned them on. |
-| "No app store. Just open the link." | It's a web app that installs from the link | OK |
-| "Smaller than one photo" | The app's own files total **0.55 MB** (36 cached files, 566,869 bytes, measured 2026-12-01). The team's test photos were 1.71 MB, 1.74 MB and over 3 MB. | OK. Google Fonts and the OneSignal script load from their own servers and weren't counted, but they are small. |
-| "No account." | Readers never sign up. Only executives log in. | OK |
-| "No ads." | Privacy policy and code | OK |
-| "No personal info." | The app never asks for name, email, phone or school ID, and never uses location. Notification users get an anonymous device ID, and a lunch choice is saved under a random ID, only if the user chooses. | OK. Recheck if analytics or a counter is ever added. |
-| "Free" | No cost for readers | OK |
-| "Out Monday, Dec 7" | December 7, 2026 is a Monday | Confirmed by the team |
-
-**Deliberately not claimed**
-- "No tracking": it's true today, but the line would be wrong if analytics is added later.
-- "Works on school Chromebooks": not tested, and the school's web filter may interfere.
-- "Takes nothing of your storage": false. It takes under 1 MB.
-
-## 5. Production notes
-
-- **Safe zones.** Instagram covers the top and bottom of a vertical video with its own buttons and captions. Keep all text and the address button inside the middle of the frame, roughly out of the top 14% and bottom 35%. Check Instagram's current guide.
-- **Visuals.** Use real screen recordings of the app plus one filmed shot of a hand opening a phone. Starting images are in `promo-video/raw-screens/` (not committed): `today_hero.png`, `today_changes.png`, `calendar.png`, `logo.svg`.
-- **Don't post demo content on the live site.** Every new live post sends a push notification to every subscriber. Use the saved screenshots or a local copy.
-- **Sample content.** The room number and the cancelled event on screen are made up. Show the real jumu'ah room or keep the details generic, so nobody turns up in the wrong place. A cancelled event shouldn't look like a real announcement.
-- **Editing.** Assemble it in a phone or desktop editor such as CapCut. Check it with the sound off, and check text contrast on a phone.
-- **Export and sharing.** Export the master at 1080 × 1920, 30 fps, H.264. Don't pass the master through WhatsApp: it recompresses video to about 480 × 848, which blurs small text. Share it through Drive, AirDrop or a direct upload.
-
-## 6. Measuring traffic (nothing to change in the app)
-
-These already work and need no code or privacy-policy change:
-
-| Where | What you get |
-|---|---|
-| Firebase console → Hosting → Usage | Request counts and data transferred over time. No visitor numbers. |
-| OneSignal dashboard | How many people turned notifications on, and how many opened each one |
-| Supabase dashboard → Reports | API requests per day, roughly one burst per app open |
-| Count of rows in `reader_lunch_preferences` | How many people picked a lunch |
-
-Reading these counts is not tracking people. The lunch count is the number of choices users chose to save, under random IDs, and the privacy page already discloses it. It counts devices, not people, so one person on two devices counts twice. The video never says "no tracking", so none of this conflicts with it.
-
-Google Analytics is **not used for now**. The team will ask Adam about it later. The privacy page currently says "no analytics" in three places, so it must be updated first, and the "No personal info" line rechecked.
-
-## 7. Open items
-
-- Test the app on a school Chromebook behind the school's web filter, then decide whether to mention it.
-- Confirm the real jumu'ah room before filming any screen.
-- Decide who edits the video, and which platform it goes to first (Instagram Reels or Stories).
-- Ask Adam about Google Analytics.
