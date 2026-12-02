@@ -2,3 +2,6 @@
 dist/
 .firebase/
 firebase-debug.log
+promo-video/images/
+promo-video/raw-screens/
+promo-video/src/
