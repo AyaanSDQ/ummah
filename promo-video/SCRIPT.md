@@ -1,8 +1,8 @@
-# Ummah launch video: script (45 seconds)
+# Ummah launch video: script (45 seconds, with a 30-second cut)
 
 | | |
 |---|---|
-| **Format** | Vertical 9:16, 1080 × 1920, 45.0 seconds |
+| **Format** | Vertical 9:16, 1080 × 1920, 45.0 seconds (section 1), or the 30.0-second cut (section 1b) |
 | **Words** | On-screen text only. No voiceover and no music. |
 | **Sound** | Sound effects only (see the Sound column and the mix notes) |
 | **Voice** | The MSA speaking as "we" |
@@ -39,6 +39,33 @@ Each card stays on screen for 0.6 s (fades in and out) plus 0.33 s per word, whi
 | 0:40.7–0:45.0 | 7 | Black pill-shaped button: **ummahnchs.web.app** | Same card, nothing moving | One click on the button, then silence |
 
 About 81 words in total. Alerts only work from the Home Screen version on iPhone. Beat 5 follows beat 4 for that reason.
+
+## 1b. The 30-second cut
+
+Every beat is still there. Lines were merged, repeats were cut, and some lines share a card. The same timing rule applies (0.6 s plus 0.33 s per word), with 0.2 s between beats instead of 0.4 s. The densest cards run about 2.8 words a second, against 2.5 in the 45-second version. That is the limit, so don't squeeze further.
+
+| Time | Beat | On-screen text | Sound |
+|---|---|---|---|
+| 0:00.0–0:02.4 | 1. Hook | **Which room is jumu'ah prayer?** | Room tone, key-taps as it types |
+| 0:02.4–0:04.9 | 1. Problem | **Our updates were hard to follow.** | Soft "bonk" |
+| 0:05.1–0:08.5 | 2. What you did | **You text friends.** (5.1) → **You dig through StudentSquare and Instagram.** (6.1) | Message pop, then paper rustle and thumb flicks |
+| 0:08.7–0:11.3 | 3. Pivot | **So we built** + the **Ummah** logo lockup replaces the last word | Rising whoosh, then the logo chime |
+| 0:11.5–0:15.1 | 4. What it does | **See where and when prayer is.** (11.5) → **No more asking around.** (13.0) | Glass tap, then a swish |
+| 0:15.1–0:17.6 | 4 | **Plans change? You'll see it instantly.** (cancelled notice drops in) | Blip |
+| 0:17.8–0:21.8 | 5. Storage | **No app store. Just open the link.** (17.8) → **Smaller than one photo.** (19.7) | Unlock click, tap-pop, camera shutter |
+| 0:22.0–0:24.5 | 6. Trust | **No account.** (22.0) → **No ads.** (22.7) → **No personal info.** (23.4) | Three ticks |
+| 0:24.7–0:26.7 | 7. Sign-off | Logo + **Free. Out Monday, Dec 7.** | Short logo chime |
+| 0:26.7–0:30.0 | 7 | Black pill-shaped button: **ummahnchs.web.app** (held 3.3 s) | One click, then silence |
+
+**What was cut, and what it costs**
+
+| Cut | Cost | Fix if you want it back |
+|---|---|---|
+| "That's on us." | Less ownership of the problem, a slightly colder tone | Add it for about 1 second |
+| One card per app (text, StudentSquare, Instagram) | Slightly less vivid, same message | Drop "No more asking around." to gain 1.5 s |
+| "We built an easier way." | "So we built" plus the logo carries the pivot | None needed |
+| "Turn on alerts if you want." | The video no longer says alerts are optional | Swap "No more asking around." for "Alerts are optional." |
+| "Add it to your home screen." | The step is shown, not written. iPhone users need it for alerts to work. | It costs 2.6 s, so something else would have to go |
 
 ## 2. Sound mix notes
 
@@ -96,6 +123,8 @@ These already work and need no code or privacy-policy change:
 | OneSignal dashboard | How many people turned notifications on, and how many opened each one |
 | Supabase dashboard → Reports | API requests per day, roughly one burst per app open |
 | Count of rows in `reader_lunch_preferences` | How many people picked a lunch |
+
+Reading these counts is not tracking people. The lunch count is the number of choices users chose to save, under random IDs, and the privacy page already discloses it. It counts devices, not people, so one person on two devices counts twice. The video never says "no tracking", so none of this conflicts with it.
 
 Google Analytics is **not used for now**. The team will ask Adam about it later. The privacy page currently says "no analytics" in three places, so it must be updated first, and the "No personal info" line rechecked.
 
